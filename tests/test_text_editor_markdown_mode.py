@@ -17,6 +17,14 @@ def _markdown_marker(label: str):
     return next(marker for marker in MARKDOWN_MARKERS if marker.label == label)
 
 
+def test_page_jump_markers_insert_link_and_targets() -> None:
+    assert format_marker_text(_markdown_marker("ページ内リンク"), "移動") == "[移動](#section)"
+    assert format_marker_text(_markdown_marker("リンク先付き見出し"), "案内") == "## 案内 {#section}"
+    assert format_marker_text(_markdown_marker("リンク先付き段落"), "説明") == "説明 {#section}"
+    assert format_marker_text(_markdown_marker("目次を自動作成")) == "[wpconv-toc]"
+    assert format_marker_text(_markdown_marker("取り消し線"), "旧文") == "~~旧文~~"
+
+
 def test_txt_and_markdown_use_markdown_editor_mode() -> None:
     assert is_markdown_editor_path("article.txt")
     assert is_markdown_editor_path("article.md")

@@ -14,6 +14,10 @@ import argparse
 from collections.abc import Callable
 from pathlib import Path
 
+from converters.document_converter import (
+    DOCUMENT_EXTENSIONS,
+    convert_document_to_markdown,
+)
 from converters.hi_security_filter import apply_hi_security_filter
 from dictionaries.hi_security_dict import (
     CONVERSION_MODES,
@@ -42,6 +46,19 @@ def convert_file(
     if mode not in CONVERSION_MODES:
         raise ValueError(f"対応していない変換モードです: {mode}")
     normalized_mode: str = normalize_conversion_mode(mode)
+
+    if load_file_path.suffix.lower() == ".pdf":
+        raise ValueError("PDF 本文の読み込みは今回の対象外です。")
+
+    if load_file_path.suffix.lower() in DOCUMENT_EXTENSIONS:
+        if repair_mode:
+            raise ValueError("文書ファイルは修復モードでは使用できません。")
+        if save_file_path.suffix.lower() not in {".md", ".markdown"}:
+            raise ValueError("文書ファイルは先に Markdown（.md）として保存し、編集後に WordPress HTML へ変換してください。")
+        if load_file_path.resolve() == save_file_path.resolve():
+            raise ValueError("変換元の文書ファイルは上書きできません。")
+        write_save_file(save_file_path, convert_document_to_markdown(load_file_path))
+        return
 
     load_file: str = read_load_file(load_file_path)
     if repair_mode:

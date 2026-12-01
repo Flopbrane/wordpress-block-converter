@@ -157,6 +157,30 @@ This file records implementation notes and recommended next steps for `wp_conver
     - PyInstaller warnings contained conditional/optional platform modules; no required application module omission was identified.
     - Physical GUI operation and WordPress editor acceptance remain unverified.
 
+19. Markdown page jumps and conversion audit
+
+    - Added `[label](#id)` page jumps and explicit `{#id}` targets on Markdown headings and paragraphs. The Gutenberg block `anchor` attribute and HTML `id` are emitted together; adjacent plain paragraphs may still merge, while anchored paragraphs remain separate.
+    - Preserved `id` from HTML headings and paragraphs, including when safe conversion modes normalize heading levels.
+    - Kept HTML paragraphs with inline elements carrying `id` as Custom HTML, preserving the exact target position.
+    - Safe conversion now keeps an `<a id="...">` target without `href`; WP HTML lint accepts it and warns when the target ID incorrectly includes `#`.
+    - Added page-jump insertion entries to the Markdown editor menu.
+    - Fixed the documented `+` list marker and escaped pipes inside Markdown table cells.
+    - Fixed silent content loss when recognized and unrecognized HTML elements are mixed: the complete source is kept in one Custom HTML block.
+    - Content-sniffed HTML files now use the source-HTML path as well, so complete HTML documents still convert their body after the mixed-content safeguard.
+    - Recorded confirmed remaining conversion gaps and their reproductions in `MARKDOWN_CONVERSION_AUDIT.md`.
+    - Full pytest: 275 passed. Ruff: all checks passed. Targeted Pyright: 0 errors.
+    - Real WordPress save/re-edit and packaged EXE GUI acceptance remain unverified.
+
+20. Markdown conversion expansion and automatic table of contents
+
+    - Implemented exact in-paragraph targets (`[word]{#id}`), reference links, link titles, balanced URL parentheses, standalone and inline relative images, nested lists, Markdown table alignment, tilde code fences, and explicit `:::html` regions.
+    - Added `[wpconv-toc]` to build a core list of links from following headings and assign unique heading anchors. The editor has a menu entry for the marker.
+    - Added `~~strikethrough~~` last; inline code remains literal.
+    - Updated the Markdown linter for tilde fences and undefined reference links.
+    - Updated `MARKDOWN_CONVERSION_AUDIT.md` and both README files with supported syntax and remaining limits.
+    - Full pytest: 293 passed. Ruff: all checks passed. Targeted Pyright: 0 errors.
+    - Packaged EXE GUI operation and WordPress save/re-edit remain unverified.
+
 ## Verification
 
 Run the focused real-world tester:
@@ -231,3 +255,9 @@ Packaged EXE build/launch: not run
    - Show lint issue count by severity.
    - Add a next/previous issue navigation command.
    - Consider a small lint results panel for long files.
+## 2026-12-01: 文書入力をMarkdown編集へ接続
+
+- `.rtf` と `.docx` の本文をMarkdownへ取り出し、編集画面に表示する。元文書は維持し、保存時は `.md` を指定する。
+- `.doc` はLibreOfficeが利用できる環境で一時DOCXへ変換してから読み込む。利用できない場合は理由とDOCXへの保存し直しを案内する。
+- コマンドラインでは文書入力の出力先を `.md` / `.markdown` に限定する。WordPress HTMLへはMarkdownを確認・編集後に変換する。
+- `.pdf` の本文変換は今回見送り。画像・複雑なレイアウトの再現と、実物の文書・GUI・EXEでの確認は残る。

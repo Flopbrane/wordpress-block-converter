@@ -71,6 +71,10 @@ MARKDOWN_MARKERS: tuple[Marker, ...] = (
     Marker("インラインコード", "`", "`", "code"),
     Marker("コードブロック", "```\n", "\n```", "code"),
     Marker("リンク", "[", "](https://example.com/)", "表示名"),
+    Marker("ページ内リンク", "[", "](#section)", "表示名"),
+    Marker("リンク先付き見出し", "## ", " {#section}", "見出し"),
+    Marker("リンク先付き段落", "", " {#section}", "本文"),
+    Marker("目次を自動作成", "[wpconv-toc]"),
     Marker("画像", "![", "](https://example.com/image.jpg)", "代替テキスト"),
     Marker(
         "表",
@@ -79,6 +83,7 @@ MARKDOWN_MARKERS: tuple[Marker, ...] = (
         "| 項目 | 説明 |\n|---|---|\n| A | 説明A |\n| B | 説明B |",
     ),
     Marker("区切り線", "---"),
+    Marker("取り消し線", "~~", "~~", "取り消す文字"),
 )
 
 

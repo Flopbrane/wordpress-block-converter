@@ -646,3 +646,11 @@ def test_lint_warns_for_direct_cell_style_in_table_block_only() -> None:
         for issue in table_issues
     )
     assert not any("行またはセルに直接style属性" in issue.message for issue in html_issues)
+def test_anchor_target_without_href_is_valid_and_hash_in_id_is_warned() -> None:
+    from lint import lint_wp_html
+
+    valid_issues = lint_wp_html('<p><a id="point">ここ</a></p>')
+    invalid_issues = lint_wp_html('<p><a id="#point">ここ</a></p>')
+
+    assert not any("href がありません" in issue.message for issue in valid_issues)
+    assert any("id に #" in issue.message for issue in invalid_issues)

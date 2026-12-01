@@ -55,7 +55,7 @@ from dictionaries.wp_txt_dict import (
 )
 
 SUPPORTED_FILE_PATTERN = (
-    "*.txt *.prewp_txt *.wp_txt *.wptxt *.md *.markdown *.html *.htm "
+    "*.txt *.prewp_txt *.wp_txt *.wptxt *.md *.markdown *.rtf *.doc *.docx *.html *.htm "
     "*.wp_html *.csv *.ssv *.tsv *.psv *.pipesv *.json"
 )
 SUPPORTED_FILE_TYPES: list[tuple[str, str]] = [
@@ -63,6 +63,7 @@ SUPPORTED_FILE_TYPES: list[tuple[str, str]] = [
     ("テキスト", "*.txt"),
     ("マーカー付き平文", "*.prewp_txt *.wp_txt *.wptxt"),
     ("Markdown", "*.md *.markdown"),
+    ("文書（Markdownで編集）", "*.rtf *.doc *.docx"),
     ("HTML", "*.html *.htm *.wp_html"),
     ("区切り値ファイル", "*.csv *.ssv *.tsv *.psv *.pipesv"),
     ("JSON", "*.json"),
@@ -144,7 +145,7 @@ def _select_converter_by_content(
     if _looks_like_json(load_file):
         return convert_json_to_gutenberg
     if _looks_like_html(load_file):
-        return convert_html_to_gutenberg
+        return convert_source_html_to_gutenberg
     if _looks_like_wp_txt(load_file):
         return convert_wp_txt_to_gutenberg
     if _looks_like_separated_values(load_file):

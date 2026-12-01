@@ -158,8 +158,14 @@ def _normalize_heading_blocks(save_file: str) -> str:
 
 
 def _create_heading_block(level: int, attrs: str, text: str) -> str:
+    anchor_match = re.search(r'\bid\s*=\s*["\']([^"\']+)["\']', attrs, re.IGNORECASE)
+    anchor = anchor_match.group(1) if anchor_match else None
+    block_attrs: dict[str, int | str] = {"level": level}
+    if anchor:
+        block_attrs["anchor"] = anchor
+    encoded_attrs = json.dumps(block_attrs, ensure_ascii=False, separators=(",", ":"))
     return (
-        f'<!-- wp:heading {{"level":{level}}} -->\n'
+        f'<!-- wp:heading {encoded_attrs} -->\n'
         f"<h{level}{attrs}>{text}</h{level}>\n"
         "<!-- /wp:heading -->"
     )

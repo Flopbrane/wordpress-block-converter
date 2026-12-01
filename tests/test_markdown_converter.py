@@ -9,6 +9,242 @@ from __future__ import annotations
 from converters.markdown_converter import convert_markdown_to_gutenberg
 
 
+def test_inline_word_target_uses_custom_html_and_keeps_exact_position() -> None:
+    load_file = "[ここへ](#point)\n\n前の文と[対象語]{#point}と後の文"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<a href="#point">ここへ</a>' in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert '<p>前の文と<a id="point">対象語</a>と後の文</p>' in save_file
+
+
+def test_reference_links_resolve_in_paragraph_and_list_but_not_code() -> None:
+    load_file = (
+        "[案内][ref]と[別名][]\n\n"
+        "- [一覧][ref]\n\n"
+        "```md\n[そのまま][ref]\n```\n\n"
+        "[ref]: https://example.com/guide\n"
+        "[別名]: #section"
+    )
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<a href="https://example.com/guide">案内</a>' in save_file
+    assert '<a href="#section">別名</a>' in save_file
+    assert '<li><a href="https://example.com/guide">一覧</a></li>' in save_file
+    assert "[そのまま][ref]" in save_file
+    assert "[ref]:" not in save_file
+
+
+def test_link_title_and_parenthesized_url_are_preserved() -> None:
+    load_file = '[資料](https://example.com/a_(b) "説明 & 注意")'
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<a href="https://example.com/a_(b)" title="説明 &amp; 注意">資料</a>' in save_file
+    assert "[資料](" not in save_file
+
+
+def test_relative_image_becomes_image_block_without_file_url() -> None:
+    save_file = convert_markdown_to_gutenberg("![写真](images/photo.png)")
+
+    assert '<!-- wp:image {"url":"images/photo.png","alt":"写真"} -->' in save_file
+    assert '<img src="images/photo.png" alt="写真"/>' in save_file
+    assert "file:///" not in save_file
+
+
+def test_image_in_paragraph_stays_an_image_not_a_linked_url_fragment() -> None:
+    save_file = convert_markdown_to_gutenberg("前に![写真](images/photo.png)を置く")
+
+    assert "<!-- wp:html -->" in save_file
+    assert '<p>前に<img src="images/photo.png" alt="写真"/>を置く</p>' in save_file
+    assert "![写真](<a" not in save_file
+
+
+def test_unsafe_image_url_is_not_converted() -> None:
+    save_file = convert_markdown_to_gutenberg("![危険](javascript:alert)")
+
+    assert "<!-- wp:image" not in save_file
+    assert "![危険](javascript:alert)" in save_file
+
+
+def test_nested_mixed_list_keeps_child_inside_parent() -> None:
+    load_file = "- 親\n  1. 子A\n  2. 子B\n- 次"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert "<!-- wp:html -->" in save_file
+    assert "<ul><li>親<ol><li>子A</li><li>子B</li></ol></li><li>次</li></ul>" in save_file
+    assert "<!-- wp:list -->" not in save_file
+
+
+def test_markdown_table_alignment_uses_core_cell_data_align() -> None:
+    load_file = "| 左 | 中 | 右 |\n|:---|:---:|---:|\n| A | B | C |"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<th data-align="left">左</th>' in save_file
+    assert '<th data-align="center">中</th>' in save_file
+    assert '<th data-align="right">右</th>' in save_file
+    assert '<td data-align="left">A</td>' in save_file
+    assert '<td data-align="center">B</td>' in save_file
+    assert '<td data-align="right">C</td>' in save_file
+
+
+def test_tilde_fence_keeps_markdown_inside_code() -> None:
+    load_file = "~~~python\n## 見出しではない\n```\n~~~\n\n本文"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert "<!-- wp:code -->" in save_file
+    assert "## 見出しではない" in save_file
+    assert "<!-- wp:heading" not in save_file
+    assert "<p>本文</p>" in save_file
+
+
+def test_explicit_html_region_is_custom_html_and_other_raw_html_is_escaped() -> None:
+    load_file = ":::html\n<div id=\"notice\">案内</div>\n:::\n\n<p>通常の記述</p>"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert "<!-- wp:html -->\n<div id=\"notice\">案内</div>\n<!-- /wp:html -->" in save_file
+    assert "&lt;p&gt;通常の記述&lt;/p&gt;" in save_file
+
+
+def test_toc_builds_links_and_unique_heading_ids_from_article_headings() -> None:
+    load_file = (
+        "## 目次\n[wpconv-toc]\n\n"
+        "# 1. 建築CAD検定では何をするの？\n\n"
+        "## 2-1. 級別の試験内容 {#grades}\n\n"
+        "## まとめ\n\n"
+        "## まとめ"
+    )
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<a href="#section-1">1. 建築CAD検定では何をするの？</a>' in save_file
+    assert '<a href="#grades">2-1. 級別の試験内容</a>' in save_file
+    assert '<a href="#section-2">まとめ</a>' in save_file
+    assert '<a href="#section-3">まとめ</a>' in save_file
+    assert 'id="section-1"' in save_file
+    assert 'id="grades"' in save_file
+    assert 'id="section-2"' in save_file
+    assert 'id="section-3"' in save_file
+    assert "[wpconv-toc]" not in save_file
+
+
+def test_strikethrough_is_last_inline_format_and_skips_inline_code() -> None:
+    save_file = convert_markdown_to_gutenberg("~~古い説明~~ と `~~コード~~`")
+
+    assert "<s>古い説明</s>" in save_file
+    assert "<code>~~コード~~</code>" in save_file
+    assert "<s>コード</s>" not in save_file
+
+
+def test_cad_article_toc_covers_numbered_and_unnumbered_headings() -> None:
+    headings = [
+        "1. 建築CAD検定では何をするの？",
+        "2. 建築CAD検定の級別と試験範囲",
+        "2-1.級別の試験内容・合格基準一覧",
+        "2-2. 4級：建築CADの入門レベル",
+        "2-3. 3級：建築CADの基礎技術レベル",
+        "2-4. 准2級：実務に近い建築図面のトレース",
+        "2-5. 2級：建築知識を活用した作図技術",
+        "2-6. 准1級：高度な作図技術と総合的な判断力",
+        "3. 初めてなら、どの級から考える？",
+        "4. どのように学び始めるとよい？",
+        "4-1. 建築図面の基本を学ぶ",
+        "4-2. CADソフトの基本操作を覚える",
+        "4-3. 検定の出題例を参考に作図する",
+        "4-4. 建築に関する知識を深める",
+        "まとめ",
+        "受験を検討する際の注意事項",
+        "関連団体・公式参考資料",
+    ]
+    load_file = "## 目次\n[wpconv-toc]\n\n" + "\n\n".join(
+        f"## {heading}" for heading in headings
+    )
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert save_file.count('<a href="#section-') == len(headings)
+    assert save_file.count('id="section-') == len(headings)
+    for heading in headings:
+        assert f">{heading}</a>" in save_file
+
+
+def test_toc_generated_id_avoids_existing_paragraph_target() -> None:
+    load_file = "[wpconv-toc]\n\n本文 {#section-1}\n\n## 見出し"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<a href="#section-2">見出し</a>' in save_file
+    assert 'id="section-1"' in save_file
+    assert 'id="section-2"' in save_file
+
+
+def test_inline_code_does_not_turn_link_or_target_examples_into_links() -> None:
+    save_file = convert_markdown_to_gutenberg("`[例](#a)` と `[語]{#a}`")
+
+    assert "<code>[例](#a)</code>" in save_file
+    assert "<code>[語]{#a}</code>" in save_file
+    assert "<!-- wp:html -->" not in save_file
+    assert 'id="a"' not in save_file
+
+
+def test_page_jump_links_to_heading_and_paragraph() -> None:
+    load_file = (
+        "[見出しへ](#案内)と[本文へ](#details)\n\n"
+        "## 案内 {#案内}\n\n"
+        "説明文 {#details}\n\n"
+        "次の段落"
+    )
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<a href="#案内">見出しへ</a>' in save_file
+    assert '<a href="#details">本文へ</a>' in save_file
+    assert '<!-- wp:heading {"level":2,"anchor":"案内"} -->' in save_file
+    assert '<h2 class="wp-block-heading" id="案内">案内</h2>' in save_file
+    assert '<!-- wp:paragraph {"anchor":"details"} -->' in save_file
+    assert '<p id="details">説明文</p>' in save_file
+    assert save_file.count("<!-- wp:paragraph") == 3
+    assert "{#details}" not in save_file
+
+
+def test_markdown_link_accepts_relative_path_and_rejects_script_url() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        "[別の記事](../guide.html#details) [危険](javascript:alert)"
+    )
+
+    assert '<a href="../guide.html#details">別の記事</a>' in save_file
+    assert '<a href="javascript:' not in save_file
+    assert "[危険](javascript:alert)" in save_file
+
+
+def test_invalid_anchor_suffix_stays_visible() -> None:
+    save_file = convert_markdown_to_gutenberg("## 見出し {#123}")
+
+    assert "見出し {#123}" in save_file
+    assert 'id="123"' not in save_file
+
+
+def test_plus_marked_items_are_a_list() -> None:
+    save_file = convert_markdown_to_gutenberg("+ りんご\n+ みかん")
+
+    assert "<!-- wp:list -->" in save_file
+    assert "<li>りんご</li>" in save_file
+    assert "<li>みかん</li>" in save_file
+
+
+def test_escaped_pipe_stays_inside_one_table_cell() -> None:
+    save_file = convert_markdown_to_gutenberg("| 名前 | 説明 |\n|---|---|\n| A\\|B | 一組 |")
+
+    assert "<td>A|B</td><td>一組</td>" in save_file
+    assert save_file.count("<td>") == 2
+
+
 def test_convert_markdown_converts_h2_to_heading_block() -> None:
     """##をparagraphではなくh2見出しへ変換するテストです。"""
     load_file = "## CSSについて\n\n単独です。"

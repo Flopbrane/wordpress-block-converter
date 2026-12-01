@@ -6,6 +6,53 @@
 #########################
 from __future__ import annotations
 
+
+def test_html_page_jump_keeps_heading_and_paragraph_ids() -> None:
+    from converters.html_converter import convert_html_to_gutenberg
+
+    save_file = convert_html_to_gutenberg(
+        '<p><a href="#section">移動</a></p>'
+        '<h2 id="section">見出し</h2>'
+        '<p id="details">本文</p>'
+    )
+
+    assert '<a href="#section">移動</a>' in save_file
+    assert '<!-- wp:heading {"level":2,"anchor":"section"} -->' in save_file
+    assert '<h2 class="wp-block-heading" id="section">見出し</h2>' in save_file
+    assert '<!-- wp:paragraph {"anchor":"details"} -->' in save_file
+    assert '<p id="details">本文</p>' in save_file
+
+
+def test_mixed_known_and_unknown_html_keeps_all_source_content() -> None:
+    from converters.html_converter import convert_html_to_gutenberg
+
+    load_file = "<p>最初</p><section><p>途中</p></section><p>最後</p>"
+    save_file = convert_html_to_gutenberg(load_file)
+
+    assert save_file.count("<!-- wp:html -->") == 1
+    assert load_file in save_file
+    assert "最初" in save_file and "途中" in save_file and "最後" in save_file
+
+
+def test_html_inline_anchor_is_preserved_as_custom_html() -> None:
+    from converters.html_converter import convert_html_to_gutenberg
+
+    load_file = '<p>前<a id="point">ここ</a>後</p>'
+    save_file = convert_html_to_gutenberg(load_file)
+
+    assert "<!-- wp:html -->" in save_file
+    assert load_file in save_file
+
+
+def test_html_noncore_anchor_is_preserved_as_custom_html() -> None:
+    from converters.html_converter import convert_html_to_gutenberg
+
+    load_file = '<h2 id="123">見出し</h2>'
+    save_file = convert_html_to_gutenberg(load_file)
+
+    assert "<!-- wp:html -->" in save_file
+    assert load_file in save_file
+
 from converters.html_converter import (
     convert_html_to_gutenberg,
     convert_source_html_to_gutenberg,

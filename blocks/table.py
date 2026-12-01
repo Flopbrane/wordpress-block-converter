@@ -81,6 +81,7 @@ def create_table_block_from_rows(
     headers: list[str],
     rows: list[list[str]],
     convert_inline_code: bool = False,
+    alignments: list[str | None] | None = None,
 ) -> str:
     """Markdown・JSON・区切り値の行データを標準tableブロックへ変換します。"""
     sections: dict[str, list[list[dict[str, str]]]] = {
@@ -90,12 +91,23 @@ def create_table_block_from_rows(
     }
     if headers:
         sections["head"].append(
-            [{"tag": "th", "content": header.strip(), "attributes": ""} for header in headers]
+            [
+                {
+                    "tag": "th",
+                    "content": header.strip(),
+                    "attributes": _column_alignment_attribute(alignments, index),
+                }
+                for index, header in enumerate(headers)
+            ]
         )
     sections["body"].extend(
         [
-            {"tag": "td", "content": cell.strip(), "attributes": ""}
-            for cell in row
+            {
+                "tag": "td",
+                "content": cell.strip(),
+                "attributes": _column_alignment_attribute(alignments, index),
+            }
+            for index, cell in enumerate(row)
         ]
         for row in rows
     )
@@ -107,6 +119,13 @@ def create_table_block_from_rows(
         sections,
         convert_inline_code=convert_inline_code,
     )
+
+
+def _column_alignment_attribute(alignments: list[str | None] | None, index: int) -> str:
+    if alignments is None or index >= len(alignments):
+        return ""
+    alignment = alignments[index]
+    return f' data-align="{alignment}"' if alignment in {"left", "center", "right"} else ""
 
 
 def _create_table_block_from_sections(

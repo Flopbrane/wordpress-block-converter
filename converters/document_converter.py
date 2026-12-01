@@ -1,26 +1,229 @@
-"""将来の文書ファイル変換用コンバータです。"""
-#########################
-# Author: F.Kurokawa
-# Description:
-#
-#########################
+"""Word/RTF 文書を編集用 Markdown に取り出します。"""
 from __future__ import annotations
 
+import codecs
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
-DOCUMENT_EXTENSIONS: set[str] = {".rtf", ".doc", ".docx", ".pdf"}
+DOCUMENT_EXTENSIONS = {".rtf", ".doc", ".docx"}
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 
 
-def convert_rtf_to_gutenberg(load_file: str) -> str:
-    """将来、RTFをWordPress Gutenberg向けHTMLへ変換するための受け皿です。"""
-    raise NotImplementedError("RTF変換は今後追加予定です。")
+def convert_document_to_markdown(load_file_path: str | Path) -> str:
+    """元ファイルを変更せず、文書の内容を Markdown として返します。"""
+    load_file_path = Path(load_file_path)
+    suffix = load_file_path.suffix.lower()
+    if suffix == ".docx":
+        return convert_docx_to_markdown(load_file_path)
+    if suffix == ".rtf":
+        return convert_rtf_to_markdown(load_file_path)
+    if suffix == ".doc":
+        return convert_doc_to_markdown(load_file_path)
+    raise ValueError(f"Markdown への文書変換に対応していません: {suffix}")
 
 
-def convert_doc_to_gutenberg(load_file_path: str | Path) -> str:
-    """将来、doc/docxをWordPress Gutenberg向けHTMLへ変換するための受け皿です。"""
-    raise NotImplementedError("Word文書変換は今後追加予定です。")
+def _docx_text(element: ET.Element, links: dict[str, str]) -> str:
+    chunks: list[str] = []
+    for child in element:
+        if child.tag == f"{W}hyperlink":
+            label = _docx_text(child, links)
+            target = links.get(child.get(f"{R}id", ""), "")
+            if not target and child.get(f"{W}anchor"):
+                target = f"#{child.get(f'{W}anchor')}"
+            chunks.append(f"[{label}]({target})" if target and label else label)
+        elif child.tag == f"{W}t":
+            chunks.append(child.text or "")
+        elif child.tag == f"{W}tab":
+            chunks.append("\t")
+        elif child.tag in {f"{W}br", f"{W}cr"}:
+            chunks.append("  \n")
+        else:
+            chunks.append(_docx_text(child, links))
+    return "".join(chunks)
+
+
+def _docx_paragraph(element: ET.Element, links: dict[str, str]) -> str:
+    value = _docx_text(element, links).strip()
+    if not value:
+        return ""
+    style = element.find(f"{W}pPr/{W}pStyle")
+    name = style.get(f"{W}val", "") if style is not None else ""
+    heading = re.fullmatch(r"(?i:heading)([1-6])", name)
+    if heading:
+        return f"{'#' * int(heading.group(1))} {value}"
+    if element.find(f"{W}pPr/{W}numPr") is not None:
+        return f"- {value}"
+    return value
+
+
+def convert_docx_to_markdown(load_file_path: str | Path) -> str:
+    """DOCX の段落、見出し、表、外部リンクを Markdown に取り出します。"""
+    try:
+        with zipfile.ZipFile(load_file_path) as archive:
+            body_xml = ET.fromstring(archive.read("word/document.xml"))
+            try:
+                rel_xml = ET.fromstring(archive.read("word/_rels/document.xml.rels"))
+            except KeyError:
+                rel_xml = ET.Element("relationships")
+    except (OSError, zipfile.BadZipFile, KeyError, ET.ParseError) as error:
+        raise ValueError(f"DOCX を読み取れません: {load_file_path}") from error
+    links = {item.get("Id", ""): item.get("Target", "") for item in rel_xml.findall(f"{REL}Relationship")}
+    body = body_xml.find(f"{W}body")
+    if body is None:
+        raise ValueError(f"DOCX に本文がありません: {load_file_path}")
+    parts: list[str] = []
+    for child in body:
+        if child.tag == f"{W}p":
+            paragraph = _docx_paragraph(child, links)
+            if paragraph:
+                parts.append(paragraph)
+        elif child.tag == f"{W}tbl":
+            rows: list[list[str]] = []
+            for row in child.findall(f"{W}tr"):
+                cells = []
+                for cell in row.findall(f"{W}tc"):
+                    value = " ".join(filter(None, (_docx_text(p, links).strip() for p in cell.findall(f"{W}p"))))
+                    cells.append(value.replace("|", r"\|"))
+                if cells:
+                    rows.append(cells)
+            if rows:
+                width = max(map(len, rows))
+                table = ["| " + " | ".join(row + [""] * (width - len(row))) + " |" for row in rows]
+                table.insert(1, "| " + " | ".join(["---"] * width) + " |")
+                parts.append("\n".join(table))
+    result = "\n\n".join(parts).strip()
+    if not result:
+        raise ValueError(f"DOCX から本文を取り出せませんでした: {load_file_path}")
+    return result + "\n"
+
+
+def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
+    """RTF の本文を Unicode と指定された ANSI コードページで読みます。"""
+    data = Path(load_file_path).read_bytes()
+    if not data.lstrip().startswith(b"{\\rtf"):
+        raise ValueError(f"RTF 形式ではありません: {load_file_path}")
+    source = data.decode("latin-1")
+    match = re.search(r"\\ansicpg(\d+)", source)
+    encoding = f"cp{match.group(1)}" if match else "cp1252"
+    try:
+        codecs.lookup(encoding)
+    except LookupError as error:
+        raise ValueError(f"RTF の文字コードに対応していません: {encoding}") from error
+    stack = [(False, 1)]
+    ignored = {"fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer"}
+    output: list[str] = []
+    pending = bytearray()
+    skip = 0
+
+    def flush() -> None:
+        if pending:
+            if not stack[-1][0]:
+                output.append(pending.decode(encoding, errors="replace"))
+            pending.clear()
+
+    pos = 0
+    while pos < len(source):
+        char = source[pos]
+        if char == "{":
+            flush()
+            stack.append(stack[-1])
+            pos += 1
+        elif char == "}":
+            flush()
+            if len(stack) == 1:
+                raise ValueError(f"RTF のグループが不正です: {load_file_path}")
+            stack.pop()
+            pos += 1
+        elif char == "\\":
+            if pos + 1 >= len(source):
+                break
+            next_char = source[pos + 1]
+            if next_char == "'" and pos + 3 < len(source):
+                if skip:
+                    skip -= 1
+                elif not stack[-1][0]:
+                    pending.append(int(source[pos + 2:pos + 4], 16))
+                pos += 4
+                continue
+            flush()
+            if next_char.isalpha():
+                command_match = re.match(r"\\([A-Za-z]+)(-?\d+)? ?", source[pos:])
+                assert command_match is not None
+                command, number = command_match.group(1), command_match.group(2)
+                if command in ignored:
+                    stack[-1] = (True, stack[-1][1])
+                elif command == "uc" and number:
+                    stack[-1] = (stack[-1][0], int(number))
+                elif command == "u" and number:
+                    if not stack[-1][0]:
+                        codepoint = int(number) % 65536
+                        output.append(chr(codepoint) if not 0xD800 <= codepoint <= 0xDFFF else "\uFFFD")
+                    skip = stack[-1][1]
+                elif not stack[-1][0]:
+                    if command in {"par", "line"}:
+                        output.append("\n\n" if command == "par" else "\n")
+                    elif command == "tab":
+                        output.append("\t")
+                pos += len(command_match.group(0))
+            else:
+                if next_char == "*":
+                    stack[-1] = (True, stack[-1][1])
+                elif skip:
+                    skip -= 1
+                elif not stack[-1][0] and next_char in "{}\\":
+                    output.append(next_char)
+                pos += 2
+        else:
+            flush()
+            if skip:
+                skip -= 1
+            elif not stack[-1][0] and char not in "\r\n":
+                output.append(char)
+            pos += 1
+    flush()
+    if len(stack) != 1:
+        raise ValueError(f"RTF のグループが閉じていません: {load_file_path}")
+    result = re.sub(r"\n{3,}", "\n\n", "".join(output)).strip()
+    if not result:
+        raise ValueError(f"RTF から本文を取り出せませんでした: {load_file_path}")
+    return result + "\n"
+
+
+def convert_doc_to_markdown(load_file_path: str | Path) -> str:
+    """LibreOffice がある場合、旧 DOC を一時 DOCX に変換して読みます。"""
+    executable = shutil.which("soffice") or shutil.which("libreoffice")
+    if executable is None:
+        for candidate in (
+            Path("C:/Program Files/LibreOffice/program/soffice.exe"),
+            Path("C:/Program Files (x86)/LibreOffice/program/soffice.exe"),
+        ):
+            if candidate.is_file():
+                executable = str(candidate)
+                break
+    if executable is None:
+        raise RuntimeError(".doc の読み込みには LibreOffice が必要です。DOCX で保存し直すか、LibreOffice をインストールしてください。")
+    with tempfile.TemporaryDirectory(prefix="wpconv_doc_") as temporary_dir:
+        profile = (Path(temporary_dir) / "profile").as_uri()
+        try:
+            result = subprocess.run(
+                [executable, f"-env:UserInstallation={profile}", "--headless", "--convert-to", "docx", "--outdir", temporary_dir, str(Path(load_file_path).resolve())],
+                capture_output=True, text=True, timeout=120, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise ValueError(f".doc の変換に失敗しました: {load_file_path}") from error
+        converted = Path(temporary_dir) / f"{Path(load_file_path).stem}.docx"
+        if result.returncode != 0 or not converted.is_file():
+            raise ValueError(f".doc を DOCX に変換できませんでした: {result.stderr.strip() or result.stdout.strip()}")
+        return convert_docx_to_markdown(converted)
 
 
 def convert_pdf_to_gutenberg(load_file_path: str | Path) -> str:
-    """将来、PDFをWordPress Gutenberg向けHTMLへ変換するための受け皿です。"""
-    raise NotImplementedError("PDF変換は今後追加予定です。")
+    """PDF は構造の確認が必要なため今回は扱いません。"""
+    raise NotImplementedError("PDF 変換は今回の対象外です。")

@@ -10,9 +10,7 @@ from pathlib import Path
 from unittest import TestCase
 
 from converters.document_converter import (
-    convert_doc_to_gutenberg,
     convert_pdf_to_gutenberg,
-    convert_rtf_to_gutenberg,
 )
 from main import convert_file, convert_text_content
 
@@ -146,17 +144,10 @@ def test_convert_file_repair_mode_keeps_existing_wp_blocks(tmp_path: Path) -> No
     assert "&lt;!-- wp:paragraph --&gt;" not in save_file
 
 
-def test_future_document_converters_are_prepared() -> None:
-    """将来の文書変換メソッドが用意されていることを確認するテストです。"""
+def test_pdf_converter_is_deferred() -> None:
+    """PDF の変換は今回の対象外です。"""
     test_case = TestCase()
-
-    with test_case.assertRaisesRegex(NotImplementedError, "RTF変換"):
-        convert_rtf_to_gutenberg("{\\rtf1 本文}")
-
-    with test_case.assertRaisesRegex(NotImplementedError, "Word文書変換"):
-        convert_doc_to_gutenberg(Path("sample.docx"))
-
-    with test_case.assertRaisesRegex(NotImplementedError, "PDF変換"):
+    with test_case.assertRaisesRegex(NotImplementedError, "PDF"):
         convert_pdf_to_gutenberg(Path("sample.pdf"))
 
 
@@ -373,3 +364,38 @@ def test_convert_file_office_mode_removes_dangerous_html(tmp_path: Path) -> None
     assert "<iframe" not in save_file
     assert "<style" not in save_file
     assert "alert(1)" not in save_file
+def test_page_jump_survives_all_conversion_modes() -> None:
+    from lint import lint_wp_html
+    from main import convert_text_content
+
+    load_file = "[案内へ](#section)\n\n## 案内 {#section}\n\n本文 {#body}"
+    for mode in ("normal", "middle", "high-security", "office"):
+        save_file = convert_text_content(load_file, "article.md", mode=mode)
+        assert '<a href="#section">案内へ</a>' in save_file
+        assert 'id="section"' in save_file
+        assert 'id="body"' in save_file
+        assert '"anchor":"section"' in save_file
+        assert '"anchor":"body"' in save_file
+        assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
+
+
+def test_inline_html_anchor_target_survives_office_mode() -> None:
+    from main import convert_text_content
+
+    save_file = convert_text_content(
+        '<p>前<a id="point">ここ</a>後</p>', "article.html", mode="office"
+    )
+
+    assert '<a id="point">ここ</a>' in save_file
+
+
+def test_generated_toc_links_survive_safe_conversion_modes() -> None:
+    from lint import lint_wp_html
+    from main import convert_text_content
+
+    load_file = "## 目次\n[wpconv-toc]\n\n## 1. 案内\n\n本文"
+    for mode in ("normal", "middle", "high-security", "office"):
+        save_file = convert_text_content(load_file, "article.md", mode=mode)
+        assert '<a href="#section-1">1. 案内</a>' in save_file
+        assert 'id="section-1"' in save_file
+        assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]

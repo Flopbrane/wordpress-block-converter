@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from re import Pattern
 from typing import Any, cast
 
+from blocks.anchor import is_valid_anchor
 from blocks.html_block import create_html_block
 from blocks.list_block import normalize_adjacent_list_blocks
 from dictionaries.html_dict import (
@@ -74,6 +75,9 @@ def convert_html_to_gutenberg(load_file: str) -> str:
         if start < used_end:
             continue
 
+        if load_file[used_end:start].strip():
+            return create_html_block(_remove_wordpress_block_comments(load_file))
+
         used_end: int = end
         if block_type == "protected_html":
             protected_html = _remove_wordpress_block_comments(cast(str, block_match))
@@ -87,7 +91,17 @@ def convert_html_to_gutenberg(load_file: str) -> str:
         rule: dict[str, Any] = HTML_BLOCK_RULES[block_type]
 
         if block_type == "paragraph":
+            paragraph_anchor = _extract_html_attributes(block_match.group(0).split(">", 1)[0]).get("id")
+            if paragraph_anchor and not is_valid_anchor(paragraph_anchor):
+                blocks.append(create_html_block(block_match.group(0)))
+                continue
             paragraph_html: str | Any = block_match.group(1)
+            if any(
+                "id" in _extract_html_attributes(tag.group(0))
+                for tag in HTML_TAG_PATTERN.finditer(paragraph_html)
+            ):
+                blocks.append(create_html_block(block_match.group(0)))
+                continue
             paragraph_text: str = _clean_html_text(paragraph_html)
             if not paragraph_text:
                 image_block: str | None = _create_image_block_from_html(paragraph_html)
@@ -120,18 +134,22 @@ def convert_html_to_gutenberg(load_file: str) -> str:
                         )
                     )
                 else:
-                    paragraph_converter: Callable[[str], str] = cast(
-                        Callable[[str], str], rule["converter"]
+                    paragraph_converter: Callable[..., str] = cast(
+                        Callable[..., str], rule["converter"]
                         )
-                    blocks.append(paragraph_converter(paragraph_text))
+                    blocks.append(paragraph_converter(paragraph_text, anchor=paragraph_anchor))
         elif block_type == "heading":
             heading_level = int(block_match.group(1))
+            heading_anchor = _extract_html_attributes(block_match.group(0).split(">", 1)[0]).get("id")
+            if heading_anchor and not is_valid_anchor(heading_anchor):
+                blocks.append(create_html_block(block_match.group(0)))
+                continue
             heading_text: str = _clean_html_text(block_match.group(2))
             if heading_text:
-                heading_converter: Callable[[str, int], str] = cast(
-                    Callable[[str, int], str], rule["converter"]
+                heading_converter: Callable[..., str] = cast(
+                    Callable[..., str], rule["converter"]
                     )
-                blocks.append(heading_converter(heading_text, heading_level))
+                blocks.append(heading_converter(heading_text, heading_level, anchor=heading_anchor))
         elif block_type in {"unordered_list", "ordered_list"}:
             list_items: list[str] = _extract_list_items(block_match.group(1))
             if list_items:
@@ -166,6 +184,9 @@ def convert_html_to_gutenberg(load_file: str) -> str:
                 blocks.append(image_block)
         elif block_type == "spacer":
             blocks.append(rule["converter"]())
+
+    if blocks and load_file[used_end:].strip():
+        return create_html_block(_remove_wordpress_block_comments(load_file))
 
     save_file = normalize_adjacent_list_blocks("\n\n".join(blocks))
     if save_file:

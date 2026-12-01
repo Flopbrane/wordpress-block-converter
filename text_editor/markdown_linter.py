@@ -5,28 +5,52 @@ import re
 
 from text_editor.linter import LintIssue
 
-CODE_FENCE_PATTERN = re.compile(r"^\s*```")
+CODE_FENCE_PATTERN = re.compile(r"^\s*(`{3,}|~{3,})")
 HEADING_WITHOUT_SPACE_PATTERN = re.compile(r"^\s{0,3}#{1,6}[^#\s]")
 LINK_START_PATTERN = re.compile(r"!?\[[^\]]*\]\(")
 UNESCAPED_BACKTICK_PATTERN = re.compile(r"(?<!\\)`")
+REFERENCE_DEFINITION_PATTERN = re.compile(r"^\s{0,3}\[([^\]\n]+)\]:\s*\S+")
+REFERENCE_LINK_PATTERN = re.compile(r"(?<!!)\[([^\]\n]+)\]\[([^\]\n]*)\]")
+INLINE_CODE_SEGMENT_PATTERN = re.compile(r"(`+[^`\n]*`+)")
 
 
 def lint_markdown(load_file: str) -> list[LintIssue]:
     """構造を壊しやすいMarkdown記法だけを確認します。"""
     issues: list[LintIssue] = []
-    in_code_fence = False
+    reference_keys = _collect_reference_keys(load_file)
+    open_fence: str | None = None
     code_fence_start_line = 0
 
     for line_number, line in enumerate(load_file.splitlines(), start=1):
-        if CODE_FENCE_PATTERN.match(line):
-            if in_code_fence:
-                in_code_fence = False
-            else:
-                in_code_fence = True
-                code_fence_start_line = line_number
+        fence_match = CODE_FENCE_PATTERN.match(line)
+        if open_fence is not None:
+            if (
+                fence_match
+                and fence_match.group(1)[0] == open_fence[0]
+                and len(fence_match.group(1)) >= len(open_fence)
+                and not line[fence_match.end():].strip()
+            ):
+                open_fence = None
             continue
-        if in_code_fence:
+        if fence_match:
+            open_fence = fence_match.group(1)
+            code_fence_start_line = line_number
             continue
+
+        if REFERENCE_DEFINITION_PATTERN.match(line):
+            continue
+
+        segments = INLINE_CODE_SEGMENT_PATTERN.split(line)
+        for segment in segments[::2]:
+            for reference in REFERENCE_LINK_PATTERN.finditer(segment):
+                key = " ".join((reference.group(2) or reference.group(1)).split()).casefold()
+                if key not in reference_keys:
+                    issues.append(LintIssue(
+                        "warning",
+                        line_number,
+                        f"参照リンク [{key}] の定義がありません。",
+                        f"[{key}]: https://example.com/ の行を追加してください。",
+                    ))
 
         if HEADING_WITHOUT_SPACE_PATTERN.match(line):
             issues.append(
@@ -61,7 +85,7 @@ def lint_markdown(load_file: str) -> list[LintIssue]:
                 )
             )
 
-    if in_code_fence:
+    if open_fence is not None:
         issues.append(
             LintIssue(
                 "error",
@@ -71,3 +95,27 @@ def lint_markdown(load_file: str) -> list[LintIssue]:
             )
         )
     return issues
+
+
+def _collect_reference_keys(load_file: str) -> set[str]:
+    """コード内を除いた参照リンク定義の名前を集めます。"""
+    keys: set[str] = set()
+    open_fence: str | None = None
+    for line in load_file.splitlines():
+        fence_match = CODE_FENCE_PATTERN.match(line)
+        if open_fence is not None:
+            if (
+                fence_match
+                and fence_match.group(1)[0] == open_fence[0]
+                and len(fence_match.group(1)) >= len(open_fence)
+                and not line[fence_match.end():].strip()
+            ):
+                open_fence = None
+            continue
+        if fence_match:
+            open_fence = fence_match.group(1)
+            continue
+        definition = REFERENCE_DEFINITION_PATTERN.match(line)
+        if definition:
+            keys.add(" ".join(definition.group(1).split()).casefold())
+    return keys

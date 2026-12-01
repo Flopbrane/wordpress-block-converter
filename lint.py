@@ -1372,7 +1372,15 @@ class WpHtmlTagLintParser(HTMLParser):
             return
 
     def _lint_anchor(self, attrs: dict[str, str], line_number: int) -> None:
-        if "href" not in attrs or not attrs["href"].strip():
+        if attrs.get("id", "").startswith("#"):
+            self.issues.append(LintIssue(
+                line_number,
+                'リンク先の id に # が含まれています。',
+                'href="#section" に対応するリンク先は id="section" にしてください。',
+                level="warning",
+            ))
+
+        if not attrs.get("href", "").strip() and not attrs.get("id", "").strip():
             self.issues.append(LintIssue(
                 line_number,
                 "<a> タグに href がありません。",

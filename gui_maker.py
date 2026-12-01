@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
+from converters.document_converter import DOCUMENT_EXTENSIONS
 from dictionaries.hi_security_dict import HIGH_SECURITY_MODE, MIDDLE_MODE, NORMAL_MODE
 from file_checker import SUPPORTED_FILE_TYPES
 from text_editor.main import run_text_editor
@@ -33,6 +34,11 @@ def run_gui(convert_file: Callable[[str | Path, str | Path, str, bool], None]) -
     )
     if not load_file_path:
         messagebox.showinfo("キャンセル", "変換をキャンセルしました。")
+        return
+
+    if Path(load_file_path).suffix.lower() in DOCUMENT_EXTENSIONS:
+        root.destroy()
+        run_text_editor(load_file_path)
         return
 
     if Path(load_file_path).suffix.lower() == ".txt" and _should_open_text_editor(root):

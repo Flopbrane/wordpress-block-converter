@@ -52,3 +52,15 @@ def test_markdown_lint_ignores_markdown_symbols_inside_code_fence() -> None:
     load_file = "```\n##見出し\n[リンク](broken\n`code\n```"
 
     assert lint_markdown(load_file) == []
+def test_tilde_fence_is_checked_and_protects_inner_markdown() -> None:
+    assert lint_markdown("~~~md\n##見出しではない\n~~~") == []
+    issues = lint_markdown("~~~md\n本文")
+    assert any(issue.level == "error" for issue in issues)
+
+
+def test_missing_reference_link_is_warned() -> None:
+    assert lint_markdown("[案内][ref]\n\n[ref]: https://example.com/") == []
+    issues = lint_markdown("[案内][missing]")
+    assert any("[missing]" in issue.message for issue in issues)
+    code_only = "```md\n[ref]: https://example.com/\n```\n[案内][ref]"
+    assert any("[ref]" in issue.message for issue in lint_markdown(code_only))

@@ -12,6 +12,10 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import cast
 
+from converters.document_converter import (
+    DOCUMENT_EXTENSIONS,
+    convert_document_to_markdown,
+)
 from converters.markdown_converter import convert_markdown_to_gutenberg
 from converters.wp_txt_converter import convert_wp_txt_to_gutenberg
 from dictionaries.hi_security_dict import DISPLAY_CONVERSION_MODES, NORMAL_MODE
@@ -25,7 +29,7 @@ from text_editor.marker_menu import MarkerMenu
 from text_editor.markers import MARKDOWN_MARKERS, PREWP_MARKERS
 
 AnyLintIssue = LintIssue | WpHtmlLintIssue
-MARKDOWN_EDITOR_EXTENSIONS: set[str] = {".txt"} | MARKDOWN_EXTENSIONS
+MARKDOWN_EDITOR_EXTENSIONS: set[str] = {".txt"} | MARKDOWN_EXTENSIONS | DOCUMENT_EXTENSIONS
 
 
 def is_markdown_editor_path(load_file_path: str | Path | None) -> bool:
@@ -137,8 +141,9 @@ class TextEditorFrame(tk.Frame):
         load_file_path: str = filedialog.askopenfilename(
             title="開くファイルを選んでください",
             filetypes=[
-                ("編集対象", "*.txt *.md *.markdown *.prewp_txt *.wp_txt *.wptxt *.wp_html *.html *.htm *.css"),
+                ("編集対象", "*.txt *.md *.markdown *.rtf *.doc *.docx *.prewp_txt *.wp_txt *.wptxt *.wp_html *.html *.htm *.css"),
                 ("Markdown", "*.md *.markdown"),
+                ("文書", "*.rtf *.doc *.docx"),
                 ("テキスト", "*.txt *.prewp_txt *.wp_txt *.wptxt"),
                 ("WordPress HTML", "*.wp_html *.html *.htm"),
                 ("CSS", "*.css"),
@@ -150,17 +155,27 @@ class TextEditorFrame(tk.Frame):
 
     def open_file(self, load_file_path: str | Path) -> None:
         """ファイルを読み込んでエディタに表示します。"""
-        self.current_file_path = Path(load_file_path)
-        load_file: str = self.current_file_path.read_text(encoding="utf-8-sig")
+        path = Path(load_file_path)
+        try:
+            if path.suffix.lower() == ".pdf":
+                raise ValueError("PDF 本文の読み込みは今回の対象外です。")
+            load_file = (convert_document_to_markdown(path) if path.suffix.lower() in DOCUMENT_EXTENSIONS
+                         else path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError, RuntimeError, UnicodeError) as error:
+            messagebox.showerror("読み込みエラー", str(error), parent=self.winfo_toplevel())
+            return
+        self.current_file_path = path
         self.text_area.delete("1.0", "end")
         self.text_area.insert("1.0", load_file)
         self._clear_lint_marks()
         self._refresh_editor_mode()
+        if path.suffix.lower() in DOCUMENT_EXTENSIONS:
+            self.editor_mode_label.configure(text="編集形式: Markdown（文書から抽出・要確認）")
         self.winfo_toplevel().title(f"text_editor - {self.current_file_path}")
 
     def save(self) -> bool:
         """現在のファイルへ保存します。"""
-        if self.current_file_path is None or self.current_file_path.suffix.lower() == ".txt":
+        if self.current_file_path is None or self.current_file_path.suffix.lower() in ({".txt"} | DOCUMENT_EXTENSIONS):
             return self.save_as_markdown()
         return self._save_to_path(self.current_file_path)
 

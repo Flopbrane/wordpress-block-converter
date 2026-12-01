@@ -30,13 +30,18 @@ This tool is designed for users who prefer preparing stable WordPress block HTML
 | Plain text       | `.txt`                                    |
 | Marked plain text | `.prewp_txt`, `.wp_txt`, `.wptxt`       |
 | Markdown         | `.md`, `.markdown`                        |
+| Document to Markdown | `.rtf`, `.doc`, `.docx`                |
 | HTML             | `.html`, `.htm`                           |
 | Separated values | `.csv`, `.ssv`, `.tsv`, `.psv`, `.pipesv` |
 | JSON             | `.json`                                   |
 
+RTF and DOCX files open in the editor as Markdown. Save the editable copy as `.md` before converting it to WordPress HTML; the original document is kept. Legacy `.doc` requires LibreOffice, or first resave it as DOCX. PDF input is deferred. Images and complex document layouts may not carry over, so review the Markdown before saving.
+
 ## Editing Plain Text as Markdown
 
 When converted directly, an ordinary `.txt` file remains simple plain text whose blank lines become paragraph breaks. To add headings, lists, quotes, code blocks, tables, links, or images, open the file in `text_editor` and use its context menu to insert standard Markdown syntax. The normal workflow keeps the original `.txt` file and saves the edited draft as `.md`.
+
+The Markdown context menu also includes page links and anchored heading/paragraph templates. Use the same ID in `#section` and `{#section}`.
 
 Files ending in `.txt`, `.md`, or `.markdown` show `Markdown` as the editing format. Their context menu inserts headings, lists, quotes, bold text, inline/fenced code, links, images, tables, and separators.
 
@@ -174,6 +179,7 @@ Supported Markdown-style input includes:
 - Tables: `| column | column |`
 - Images: `![alt](https://example.com/image.jpg)`
 - Links: `[label](https://example.com/)`
+- Page jumps: pair `[Go to section](#section)` with `## Section {#section}` or `Body text {#section}`. The link uses `href="#section"`; the target uses `id="section"`.
 - Bold and italic: `**bold**`, `*italic*`
 - Separators: `---`, `***`, `___`
 - Spacer marker: `[spacer]` or `[spacer:60]`
@@ -181,6 +187,12 @@ Supported Markdown-style input includes:
 - Standalone URLs for embeds, media, and files
 
 Backtick syntax is treated as Markdown only. It is converted only for `.md` and `.markdown` files: single-backtick text becomes inline `<code>`, and triple-backtick fences become WordPress `wp:code` blocks. In `.txt`, `.html`, `.htm`, and other formats, backticks are preserved as ordinary text.
+
+#### Table of contents and additional Markdown syntax
+
+Place `[wpconv-toc]` on its own line before the article headings. The converter creates links and unique heading IDs automatically; copied heading lists do not need manual search and replace. Use actual `#` heading markers in the source, not escaped `\#`.
+
+`[word]{#point}` marks an exact word as a page-jump target, while `[go](#point)` links to it. The paragraph is kept in Custom HTML to preserve the target position. Reference links, link titles, URLs containing parentheses, nested lists, table column alignment, `~~~` code fences, and `~~strikethrough~~` are supported. Use an explicit `:::html` ... `:::` region for raw HTML. A relative image path is converted, but the image must also exist at the destination WordPress URL.
 
 #### Markdown Custom Layout Syntax
 

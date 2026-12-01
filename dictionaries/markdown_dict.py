@@ -26,13 +26,13 @@ MARKDOWN_FORMAT_NAME = "markdown"
 
 MARKDOWN_HEADING_MARK = "#"
 
-MARKDOWN_UNORDERED_LIST_MARKS: set[str] = {"-", "*"}
+MARKDOWN_UNORDERED_LIST_MARKS: set[str] = {"-", "*", "+"}
 
 MARKDOWN_CODE_FENCE = "```"
 
 MARKDOWN_SINGLE_CODE_PATTERN: re.Pattern[str] = re.compile(r"^`([^`\n]+)`$")
 MARKDOWN_HEADING_PATTERN: re.Pattern[str] = re.compile(r"^(#{1,6})\s+(.+)$")
-MARKDOWN_UNORDERED_LIST_PATTERN: re.Pattern[str] = re.compile(r"^\s*[-*]\s+(.+)$")
+MARKDOWN_UNORDERED_LIST_PATTERN: re.Pattern[str] = re.compile(r"^\s*[-*+]\s+(.+)$")
 MARKDOWN_ORDERED_LIST_PATTERN: re.Pattern[str] = re.compile(r"^\s*\d+[.)]\s+(.+)$")
 MARKDOWN_QUOTE_PATTERN: re.Pattern[str] = re.compile(r"^\s*>\s?(.+)$")
 MARKDOWN_SPACER_PATTERN: re.Pattern[str] = re.compile(
@@ -42,7 +42,7 @@ MARKDOWN_SEPARATOR_PATTERN: re.Pattern[str] = re.compile(r"^\s*(-{3,}|\*{3,}|_{3
 MARKDOWN_SHORTCODE_PATTERN: re.Pattern[str] = re.compile(
     r"^\s*\[[A-Za-z0-9_-]+(?:\s+[^\]]*)?\]\s*$"
     )
-MARKDOWN_IMAGE_PATTERN: re.Pattern[str] = re.compile(r"^!\[([^\]]*)\]\((https?://[^\s)]+)\)$")
+MARKDOWN_IMAGE_PATTERN: re.Pattern[str] = re.compile(r"^!\[([^\]]*)\]\(([^()\s]+)\)$")
 MARKDOWN_TABLE_ROW_PATTERN: re.Pattern[str] = re.compile(r"^\s*\|(.+)\|\s*$")
 MARKDOWN_TABLE_SEPARATOR_PATTERN: re.Pattern[str] = re.compile(r"^\s*\|?[\s:-]+\|[\s|:-]+\|?\s*$")
 MARKDOWN_EMBED_URL_PATTERN: re.Pattern[str] = re.compile(r"^https?://[^\s<]+$", re.IGNORECASE)

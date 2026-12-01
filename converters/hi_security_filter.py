@@ -6,10 +6,12 @@
 #########################
 from __future__ import annotations
 
+import json
 import re
 from html import escape, unescape
 from html.parser import HTMLParser
 
+from blocks.anchor import is_valid_anchor
 from dictionaries.hi_security_dict import (
     ALLOWED_ATTRIBUTES_BY_TAG,
     ALLOWED_HREF_PREFIXES,
@@ -53,7 +55,7 @@ HEADING_BLOCK_PATTERN: re.Pattern[str] = re.compile(
 )
 SAFE_BLOCK_START_COMMENT_PATTERN: re.Pattern[str] = re.compile(
     r"^\s*wp:(paragraph|heading|code|table|separator|list|list-item)"
-    r"(?:\s+\{\"(?:level\":[2-5]|ordered\":true)\})?\s*$"
+    r"(?:\s+(\{.*\}))?\s*$"
 )
 SAFE_BLOCK_END_COMMENT_PATTERN: re.Pattern[str] = re.compile(
     r"^\s*/wp:(paragraph|heading|code|table|separator|list|list-item)\s*$"
@@ -93,8 +95,13 @@ def _normalize_heading_block(heading_match: re.Match[str]) -> str:
     heading_level = _normalize_heading_level(int(heading_match.group(1)))
     attrs = _normalize_heading_attrs(heading_match.group(2) or "")
     heading_text = heading_match.group(3)
+    anchor_match = re.search(r'\bid\s*=\s*["\']([^"\']+)["\']', attrs, re.IGNORECASE)
+    block_attributes: dict[str, int | str] = {"level": heading_level}
+    if anchor_match and is_valid_anchor(anchor_match.group(1)):
+        block_attributes["anchor"] = anchor_match.group(1)
+    encoded_attributes = json.dumps(block_attributes, ensure_ascii=False, separators=(",", ":"))
     return (
-        f'<!-- wp:heading {{"level":{heading_level}}} -->\n'
+        f'<!-- wp:heading {encoded_attributes} -->\n'
         f"<h{heading_level}{attrs}>{heading_text}</h{heading_level}>\n"
         "<!-- /wp:heading -->"
     )
@@ -200,7 +207,9 @@ class HiSecurityHTMLFilter(HTMLParser):
             return
 
         clean_attrs = _filter_attributes(output_tag, attrs)
-        if output_tag == "a" and not _has_attribute(clean_attrs, "href"):
+        if output_tag == "a" and not (
+            _has_attribute(clean_attrs, "href") or _has_attribute(clean_attrs, "id")
+        ):
             return
         if output_tag == "img" and not _has_attribute(clean_attrs, "src"):
             return
@@ -263,7 +272,7 @@ class HiSecurityHTMLFilter(HTMLParser):
             return
 
         start_match = SAFE_BLOCK_START_COMMENT_PATTERN.match(data)
-        if start_match:
+        if start_match and _is_safe_block_attributes(start_match.group(1), start_match.group(2)):
             block_name = start_match.group(1)
             self._open_block_comments.append(block_name)
             self._parts.append(f"<!--{data}-->")
@@ -277,6 +286,29 @@ class HiSecurityHTMLFilter(HTMLParser):
         if block_name in self._open_block_comments:
             self._parts.append(f"<!--{data}-->")
             self._open_block_comments.remove(block_name)
+
+
+def _is_safe_block_attributes(block_name: str, attributes_text: str | None) -> bool:
+    """安全モードで残せるコアブロック属性だけを許可します。"""
+    if attributes_text is None:
+        return True
+    try:
+        attributes = json.loads(attributes_text)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(attributes, dict):
+        return False
+    if block_name == "heading":
+        return bool(attributes) and set(attributes) <= {"level", "anchor"} and all(
+            (name == "level" and type(value) is int and 2 <= value <= 5)
+            or (name == "anchor" and isinstance(value, str) and is_valid_anchor(value))
+            for name, value in attributes.items()
+        )
+    if block_name == "paragraph":
+        return set(attributes) == {"anchor"} and isinstance(attributes["anchor"], str) and is_valid_anchor(attributes["anchor"])
+    if block_name == "list":
+        return attributes == {"ordered": True}
+    return False
 
 
 def _normalize_tag(tag: str) -> str:
