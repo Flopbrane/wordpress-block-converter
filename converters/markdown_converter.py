@@ -17,6 +17,7 @@ from blocks.inline import format_inline_text, has_inline_anchor, has_inline_imag
 from blocks.list_block import create_list_block, normalize_adjacent_list_blocks
 from blocks.paragraph import create_paragraph_block
 from converters.markdown_layout_converter import convert_markdown_layout_to_gutenberg
+from converters.markdown_role_markers import expand_role_markers
 from dictionaries.html_dict import DIRECT_URL_RULES, EMBED_PROVIDER_RULES
 from dictionaries.markdown_dict import (
     MARKDOWN_CODE_RULE,
@@ -71,7 +72,7 @@ class MarkdownBlock:
 
 def convert_markdown_to_gutenberg(load_file: str) -> str:
     """MarkdownをWordPress Gutenberg向けHTMLに変換します。"""
-    prepared_file = _prepare_reference_links(load_file)
+    prepared_file = expand_role_markers(_prepare_reference_links(load_file))
     return render_markdown_blocks_to_wordpress(parse_markdown_blocks(prepared_file))
 
 

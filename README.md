@@ -575,3 +575,7 @@ This tool generates HTML intended for the WordPress block editor. For complex HT
 ## License
 
 No license has been selected yet.
+
+## `@@@` role markers in Markdown drafts
+
+Edit the `.md` or `.markdown` draft in Regex-Pad, then convert it with wp-conv. Each marker must occupy its own line. `@@@` inserts a 25px spacer; `@@@TOC` uses the existing automatic table of contents. The paired markers `@@@IMPORTANT`, `@@@INFO`, `@@@ADVICE`, `@@@CAUTION`, `@@@WARNING`, and `@@@BOX` end at `@@@END` and create colored Custom HTML callouts. Body text can contain paragraphs, bold text, links, and inline code. An unmatched, nested, empty, or unknown marker stops conversion with a line number. Markers inside code fences or `:::html` are left untouched; code fences are not supported inside a callout. Do not also run the older Regex-Pad `@@@` replacement macro on the same draft.

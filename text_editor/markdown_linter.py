@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from converters.markdown_role_markers import RoleMarkerError, expand_role_markers
 from text_editor.linter import LintIssue
 
 CODE_FENCE_PATTERN = re.compile(r"^\s*(`{3,}|~{3,})")
@@ -94,6 +95,10 @@ def lint_markdown(load_file: str) -> list[LintIssue]:
                 "コードの最後に ``` を追加してください。",
             )
         )
+    try:
+        expand_role_markers(load_file)
+    except RoleMarkerError as error:
+        issues.append(LintIssue("error", error.line_number, str(error), "@@@ の開始・終了行を確認してください。"))
     return issues
 
 
