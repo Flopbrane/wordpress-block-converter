@@ -478,7 +478,7 @@ def _create_box_block(text: str) -> str:
         if paragraph.strip()
     )
     style = (
-        "border:1px solid #999;padding:16px;border-radius:8px;"
+        "display:inline-block;border:1px solid #999;padding:16px;border-radius:8px;"
         "background-color:#f9f9f9;"
     )
     return f'<!-- wp:html -->\n<div style="{style}">{safe_text}</div>\n<!-- /wp:html -->'
@@ -493,7 +493,7 @@ def _create_note_box_block(
     safe_text = _format_box_text(text)
     safe_label = escape(label)
     style = (
-        f"border-left:4px solid {border_color};padding:16px;"
+        f"display:inline-block;border-left:4px solid {border_color};padding:16px;"
         f"background-color:{background_color};"
     )
     html = f'<div style="{style}"><strong>{safe_label}</strong><br>{safe_text}</div>'

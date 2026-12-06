@@ -69,12 +69,12 @@ WordPressの記事下書きを作るときに、手作業でブロックコメ�
 |---|---|
 | 段落 | `core/paragraph` |
 | 見出し | `core/heading` |
-| リスト | `core/list` |
+| リスト | `core/html`（`ul` / `ol`） |
 | コード | `core/code` |
 | 引用 | `core/quote` |
 | 余白 | `core/spacer` |
 | 区切り線 | `core/separator` |
-| 表 | `core/table` |
+| 表 | `core/html`（`figure` / `table`） |
 | カスタムHTML | `core/html` |
 | 画像 | `core/image` |
 | 動画ファイル | `core/video` |
@@ -233,11 +233,13 @@ width: 240
 - `<a>`
 - `<strong>`, `<b>`, `<em>`, `<i>`
 
-HTML入力の表は、styleなしの単純な表なら `wp:table` に変換します。標準出力は同梱WordPress 7.1.3の保存形に合わせ、既定の固定レイアウトと `<table class="has-fixed-layout">` を対にします。コアが保存できる `scope`、`colspan`、`rowspan`、文字配置、セル内の強調、`figcaption` も保持します。
+Markdown・JSON・区切り値・PRE-WPテキストから作る表は、横スクロール用の `div` と `figure`、`table`、`thead`、`tbody`、`tr`、`th`、`td` を組み立て、`wp:html` で囲みます。表の幅、罫線、余白、背景色はインラインCSSで指定します。Markdownの列配置はセルごとの `text-align` に反映し、セル内の強調・リンク・空セルとHTMLエスケープを維持します。列数の足りないMarkdown行は空セルで補います。表だけの `.md` もMarkdownとして判定し、区切り行を配置指定として扱います。
 
-`style=`、未対応のclass・属性、表を囲む外側ラッパーがある装飾表は、1つの `wp:html` ブロックとして元HTMLを保持します。表・ラッパー・キャプション・セル内容・属性を単純表へ作り直して落としません。既存の `wp:table` は二重に囲まず、対応済みの固定／自動レイアウトはコメントとtableクラスを同期し、未対応の既存コア属性は推測で変更しません。
+Markdownの見出し・段落・リスト・表・コードフェンス・リンク・文字装飾の解析には `markdown-it-py 4.3.0` を使用します。`@@@` 枠、`:::` レイアウト、スペーサー、表の装飾、アンカー、Gutenbergブロック生成はwp-convが担当します。構文辞書はLinterとwp-conv独自記法で引き続き使用します。ソース版の実行前に `requirements.txt` を仮想環境へインストールしてください。`requestments_dev.txt` にも実行用依存を含めています。
 
-変更可能な表ブロック外形は `dictionaries/table_block_templates.json` に保存しています。可変の行・セルデータはPythonで安全に生成し、PyInstaller配布にもこのUTF-8辞書を同梱します。
+HTML入力の表も装飾の有無にかかわらず `wp:html` にします。既存の `figure`、CSSクラス、style、キャプション、セル内のHTMLやリンクは保持し、元の `wp:table` コメントは外します。既存の `wp:html` は二重に囲みません。HTMLのリストとstyle付き囲み枠もカスタムHTMLで保持します。
+
+表のHTML外形とセルの装飾は `dictionaries/table_block_templates.json` に保存しています。可変の行・セルデータはPythonで安全に生成し、PyInstaller配布にもこのUTF-8辞書を同梱します。装飾の自動追加は新規生成表だけに適用し、HTML入力の表は元の属性とstyleを保持します。行データから生成する表には従来の `has-fixed-layout` を付けません。
 
 ### EXEビルドと辞書ファイル
 
@@ -266,7 +268,7 @@ PyInstallerビルドは、プロジェクトフォルダーで次を実行しま
 
 配布するときは`wp-converter.exe`だけを取り出さず、`dist\wp-converter\`フォルダー全体を配布してください。
 
-WP HTML lintは、`hasFixedLayout`と`has-fixed-layout`クラスの不一致をエラーとして検出し、`wp:table`の行・セルへ直接`style`を書いた場合は警告します。意図して`wp:html`に保持した装飾表には、この警告を出しません。
+既存原稿から読み込む旧 `wp:table` については、WP HTML lintが `hasFixedLayout` と `has-fixed-layout` クラスの不一致や、行・セルの `style` を引き続き検査します。新規生成する `wp:html` の表は、この旧ブロック用の検査対象外です。
 
 `.html`／`.htm`は、先頭に既存の`<!-- wp:... -->`コメントがあっても、常に変換元HTMLとして扱います。既存Gutenbergコメントを外し、段落・見出し・リスト・表などをWordPressブロックへ再変換します。完全HTML文書では`<body>`内部だけを記事本文として使用します。`.wp_html`は変換済みWordPressブロックHTMLとして扱い、ブロックコメントがある場合は従来どおり保持します。対応するネイティブ変換要素がないHTMLも、生HTMLや空文字では返さず、1個の`wp:html`ブロックへ収めます。
 - `<hr>`
@@ -369,7 +371,7 @@ python .\main.py .\sample.md .\sample_wordpress.html --mode middle
 
 `middle`、`high-security`、`office`、`hi-security` では、前後が空白の `\\` を明示的な段落内改行として `<br><br>` に変換します。Windowsパスの `C:\Users\...` のように文字へくっついているバックスラッシュは、パスを壊さないように置換しません。
 
-事業所WP向けの出力では、HTMLだけで表や箇条書きを組み立てるよりも、`<!-- wp:paragraph -->`、`<!-- wp:heading -->`、`<!-- wp:list -->`、`<!-- wp:table -->` のようなWordPressコアブロックコメントで囲む方針を優先します。
+事業所WP向けの出力では、段落・見出しなどは対応するコアブロックを使い、表・リスト・囲み枠は `<!-- wp:html -->` で囲むHTMLタグとして生成します。安全変換モードでは表・リストのカスタムHTML境界を残し、危険なタグやstyle属性は従来どおり除去します。
 
 ### WP HTML / CSS lint
 
@@ -443,7 +445,7 @@ WordPress HTMLでは主に次を確認します。
 
 事業所WP向けの一時 warning:
 
-- HTML入力に囲み記事用のstyle付き `div` がある場合、変換器は親 `div` と子要素をまとめて1つの Custom HTML ブロックとして保持します。
+- HTML入力に囲み記事用のstyle付き `div` がある場合、変換器は親 `div` と子要素をまとめて1つの Custom HTML ブロックとして保持します。PRE-WPとMarkdownの枠囲みも Custom HTML です。
 - この場合、中の `p`、`ul`、`ol`、入れ子 `div` は個別のGutenbergブロックへ分解しません。
 - 保護対象の囲み枠内に `wp:paragraph` や `wp:list` などのGutenbergブロックコメントが混ざっている場合は、コメントだけを取り除き、通常HTMLだけを `wp:html` 内に残します。
 - 既に `wp:html` 済みの入力は、さらに `wp:html` で二重に包みません。
@@ -579,6 +581,9 @@ wp_converter/
 
 ## `@@@` 役割マーカー（Markdown原稿）
 
+枠内の字下げ用 `span` は `display:inline-block` で出力します。
+wp-convが生成する `@@@` 装飾枠、PRE-WPの囲い込み・注意・補足枠本体も `display:inline-block` で出力します。
+
 Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**で記入します。wp-convでWordPress HTMLへ変換するときに自動展開します。
 
 | マーカー | 変換結果 |
@@ -592,7 +597,7 @@ Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**�
 | `@@@BOX` | 緑色の通常枠 |
 | `@@@TOC` | 既存の自動目次 `[wpconv-toc]` |
 
-装飾枠は `@@@種類` の次の行から本文を書き、最後に `@@@END` を単独行で置きます。本文は複数段落、太字、リンク、インラインコードに対応します。コードフェンスを枠の中に入れることはできません。
+装飾枠は `@@@種類` の次の行から本文を書き、最後に `@@@END` を単独行で置きます。本文は複数段落、太字、リンク、インラインコードに対応します。枠内でバッククォートまたはチルダのコードフェンスも使えます。コードは `<pre><code>` として出力し、字下げ、タブ、空行と言語名を保持します。フェンスのない本文では、行頭に半角スペースやタブがある行を字下げ幅ごとにまとめ、`span` の `padding-left` で表示します。行頭に `&#x20;` または `&#32;` を書いた場合も、半角スペース1個として数えます。字下げのない文章は従来どおり段落にします。コードの空白を厳密に残したい場合はフェンスで囲んでください。
 
 ```markdown
 @@@WARNING
@@ -606,3 +611,5 @@ Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**�
 ```
 
 開始・終了マーカーの不足、入れ子、未知のマーカーは変換前にエラーになります。コードブロックと `:::html` 内のマーカーは置換しません。生成する装飾枠は `wp:html` です。既存のRegex-Padの `@@@` 置換マクロを同じ原稿に重ねて実行しないでください。実際のWordPressテーマ上での色と余白は確認してください。
+
+枠内のコードフェンスの閉じ忘れや不正な言語名も行番号付きで検出します。コードフェンス内の `@@@END` は枠の終了とは解釈しません。言語名は英字で始め、英数字・`_`・`+`・`.`・`#`・`-` を使用できます。言語名の保存はシンタックスハイライトの提供を意味しません。

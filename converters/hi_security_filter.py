@@ -183,6 +183,7 @@ class HiSecurityHTMLFilter(HTMLParser):
         self._drop_content_depth: int = 0
         self._open_tags: list[str] = []
         self._open_block_comments: list[str] = []
+        self._custom_html_starts: list[int] = []
 
     def get_html(self) -> str:
         """安全化したHTMLを返します。"""
@@ -269,6 +270,18 @@ class HiSecurityHTMLFilter(HTMLParser):
 
     def handle_comment(self, data: str) -> None:
         if self._drop_content_depth:
+            return
+
+        if re.fullmatch(r"\s*wp:html\s*", data, re.IGNORECASE):
+            self._custom_html_starts.append(len(self._parts))
+            return
+        if re.fullmatch(r"\s*/wp:html\s*", data, re.IGNORECASE):
+            if self._custom_html_starts:
+                start = self._custom_html_starts.pop()
+                content = "".join(self._parts[start:])
+                if re.search(r"<(?:table|ul|ol)\b", content, re.IGNORECASE):
+                    self._parts.insert(start, "<!-- wp:html -->\n")
+                    self._parts.append("\n<!-- /wp:html -->")
             return
 
         start_match = SAFE_BLOCK_START_COMMENT_PATTERN.match(data)

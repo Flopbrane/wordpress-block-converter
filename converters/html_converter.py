@@ -151,16 +151,7 @@ def convert_html_to_gutenberg(load_file: str) -> str:
                     )
                 blocks.append(heading_converter(heading_text, heading_level, anchor=heading_anchor))
         elif block_type in {"unordered_list", "ordered_list"}:
-            list_items: list[str] = _extract_list_items(block_match.group(1))
-            if list_items:
-                list_converter: Callable[..., str] = cast(Callable[..., str], rule["converter"])
-                blocks.append(
-                    list_converter(
-                        list_items,
-                        ordered=rule["ordered"],
-                        use_html_block=rule["use_html_block"],
-                    )
-                )
+            blocks.append(create_html_block(_remove_wordpress_block_comments(block_match.group(0))))
         elif block_type == "quote":
             quote_text = _clean_html_text(block_match.group(1))
             if quote_text:

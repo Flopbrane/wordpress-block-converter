@@ -8,18 +8,19 @@ from __future__ import annotations
 
 from typing import Literal
 
+from blocks.html_block import create_html_block
 from blocks.inline import format_inline_text
 
 ADJACENT_UNORDERED_LIST_BLOCK_PATTERN = (
     "</ul>\n"
-    "<!-- /wp:list -->\n\n"
-    "<!-- wp:list -->\n"
+    "<!-- /wp:html -->\n\n"
+    "<!-- wp:html -->\n"
     '<ul class="wp-block-list">'
 )
 ADJACENT_ORDERED_LIST_BLOCK_PATTERN = (
     "</ol>\n"
-    "<!-- /wp:list -->\n\n"
-    '<!-- wp:list {"ordered":true} -->\n'
+    "<!-- /wp:html -->\n\n"
+    "<!-- wp:html -->\n"
     '<ol class="wp-block-list">'
 )
 
@@ -38,25 +39,10 @@ def create_list_block(
         if item.strip()
     ]
 
-    if use_html_block:
-        list_items: str = "\n".join(f"<li>{item}</li>" for item in safe_items)
-        list_html: str = f"<{tag_name}>\n{list_items}\n</{tag_name}>"
-        return f"<!-- wp:html -->\n{list_html}\n<!-- /wp:html -->"
-
-    list_items = "\n".join(
-        "<!-- wp:list-item -->\n"
-        f"<li>{item}</li>\n"
-        "<!-- /wp:list-item -->"
-        for item in safe_items
-    )
-    list_html = f'<{tag_name} class="wp-block-list">\n{list_items}\n</{tag_name}>'
-    start_comment = '<!-- wp:list {"ordered":true} -->' if ordered else "<!-- wp:list -->"
-
-    return (
-        f"{start_comment}\n"
-        f"{list_html}\n"
-        "<!-- /wp:list -->"
-    )
+    list_items = "\n".join(f"<li>{item}</li>" for item in safe_items)
+    class_attribute = "" if use_html_block else ' class="wp-block-list"'
+    list_html = f"<{tag_name}{class_attribute}>\n{list_items}\n</{tag_name}>"
+    return create_html_block(list_html)
 
 
 def normalize_adjacent_list_blocks(save_file: str) -> str:

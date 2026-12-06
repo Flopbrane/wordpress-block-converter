@@ -50,3 +50,8 @@ def test_development_requirements_include_pyinstaller() -> None:
     requirements = (PROJECT_ROOT / "requestments_dev.txt").read_text(encoding="utf-8")
 
     assert "pyinstaller==6.22.2" in requirements.casefold()
+    assert "markdown-it-py==4.3.0" in requirements
+    assert "mdurl==0.1.2" in requirements
+    runtime = (PROJECT_ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "markdown-it-py==4.3.0" in runtime
+    assert "mdurl==0.1.2" in runtime

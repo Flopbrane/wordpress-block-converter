@@ -18,3 +18,5 @@ setuptools==84.0.0
 tomlkit==0.15.1
 typing_extensions==4.16.0
 wheel==0.48.0
+markdown-it-py==4.3.0
+mdurl==0.1.2

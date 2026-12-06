@@ -15,12 +15,12 @@ def test_convert_csv_to_table_block() -> None:
 
     save_file = convert_separated_values_to_gutenberg(load_file, ".csv")
 
-    assert "<!-- wp:table -->" in save_file
-    assert '<table class="has-fixed-layout">' in save_file
-    assert "<th>名前</th>" in save_file
-    assert "<th>説明</th>" in save_file
-    assert "<td>商品A</td>" in save_file
-    assert "<td>軽くて,丈夫</td>" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert 'border-collapse:collapse' in save_file
+    assert ">名前</th>" in save_file
+    assert ">説明</th>" in save_file
+    assert ">商品A</td>" in save_file
+    assert ">軽くて,丈夫</td>" in save_file
 
 
 def test_convert_tsv_to_table_block() -> None:
@@ -29,9 +29,9 @@ def test_convert_tsv_to_table_block() -> None:
 
     save_file = convert_separated_values_to_gutenberg(load_file, ".tsv")
 
-    assert "<th>名前</th>" in save_file
-    assert "<th>価格</th>" in save_file
-    assert "<td>1500</td>" in save_file
+    assert ">名前</th>" in save_file
+    assert ">価格</th>" in save_file
+    assert ">1500</td>" in save_file
 
 
 def test_convert_ssv_space_to_table_block() -> None:
@@ -40,9 +40,9 @@ def test_convert_ssv_space_to_table_block() -> None:
 
     save_file = convert_separated_values_to_gutenberg(load_file, ".ssv")
 
-    assert "<th>名前</th>" in save_file
-    assert "<td>商品 A</td>" in save_file
-    assert "<td>1500</td>" in save_file
+    assert ">名前</th>" in save_file
+    assert ">商品 A</td>" in save_file
+    assert ">1500</td>" in save_file
 
 
 def test_convert_semicolon_values_to_table_block() -> None:
@@ -51,9 +51,9 @@ def test_convert_semicolon_values_to_table_block() -> None:
 
     save_file = convert_separated_values_to_gutenberg(load_file, ".ssv")
 
-    assert "<th>名前</th>" in save_file
-    assert "<td>商品B</td>" in save_file
-    assert "<td>1500</td>" in save_file
+    assert ">名前</th>" in save_file
+    assert ">商品B</td>" in save_file
+    assert ">1500</td>" in save_file
 
 
 def test_convert_pipe_values_to_table_block() -> None:
@@ -62,6 +62,6 @@ def test_convert_pipe_values_to_table_block() -> None:
 
     save_file = convert_separated_values_to_gutenberg(load_file, ".psv")
 
-    assert "<th>名前</th>" in save_file
-    assert "<td>商品A</td>" in save_file
-    assert "<td>1000</td>" in save_file
+    assert ">名前</th>" in save_file
+    assert ">商品A</td>" in save_file
+    assert ">1000</td>" in save_file

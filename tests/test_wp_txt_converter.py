@@ -35,7 +35,7 @@ def test_convert_wp_txt_basic_blocks() -> None:
     assert '<h3 class="wp-block-heading">できること</h3>' in save_file
     assert "<!-- wp:paragraph -->" in save_file
     assert "<p>WordPressは、ホームページを作る仕組みです。</p>" in save_file
-    assert "<!-- wp:list -->" in save_file
+    assert "<!-- wp:html -->" in save_file
     assert "<li>記事を書く</li>" in save_file
     assert "<!-- wp:separator -->" in save_file
     assert '<!-- wp:spacer {"height":"50px"} -->' in save_file
@@ -73,7 +73,7 @@ def test_convert_wp_txt_english_markers_to_wordpress_blocks() -> None:
     assert '<img src="https://example.com/image.jpg" alt="Example image"/>' in save_file
     assert "&lt;p&gt;This is code.&lt;/p&gt;" in save_file
     assert "<code>functions.php</code>" in save_file
-    assert "<!-- wp:table -->" in save_file
+    assert "<!-- wp:html -->" in save_file
     assert "[Heading:" not in save_file
     assert "[Code]" not in save_file
     assert "[Table]" not in save_file
@@ -108,7 +108,7 @@ def test_convert_wp_txt_english_semantic_blocks() -> None:
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
     assert "<li>First</li>" in save_file
-    assert '<!-- wp:list {"ordered":true} -->' in save_file
+    assert "<!-- wp:html -->" in save_file
     assert "Box text" in save_file
     assert "<strong>Notice</strong><br>Notice text" in save_file
     assert "<strong>Supplement</strong><br>Supplement text" in save_file
@@ -137,11 +137,11 @@ def test_convert_wp_txt_links_images_code_and_table() -> None:
     assert "<!-- wp:image" in save_file
     assert '<img src="https://example.com/image.jpg" alt="説明画像"/>' in save_file
     assert "&lt;p&gt;これは段落です。&lt;/p&gt;" in save_file
-    assert "<!-- wp:table -->" in save_file
-    assert '<figure class="wp-block-table">' in save_file
-    assert '<table class="has-fixed-layout">' in save_file
-    assert "<th>項目</th>" in save_file
-    assert "<td>大きな区切り</td>" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert '<figure class="wp-block-table" style="margin:0;">' in save_file
+    assert 'border-collapse:collapse' in save_file
+    assert ">項目</th>" in save_file
+    assert ">大きな区切り</td>" in save_file
 
 
 def test_convert_wp_txt_media_markers_to_wordpress_blocks() -> None:
@@ -210,7 +210,7 @@ def test_convert_wp_txt_ordered_list_and_quote() -> None:
 
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
-    assert '<!-- wp:list {"ordered":true} -->' in save_file
+    assert "<!-- wp:html -->" in save_file
     assert '<ol class="wp-block-list">' in save_file
     assert "<li>最初</li>" in save_file
     assert "<!-- wp:quote -->" in save_file
@@ -282,7 +282,7 @@ def test_convert_wp_txt_explicit_list_converts_all_lines_to_list_items() -> None
 
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
-    assert "<!-- wp:list -->" in save_file
+    assert "<!-- wp:html -->" in save_file
     assert "<li>項目1</li>" in save_file
     assert "<li>項目2</li>" in save_file
     assert "<li>項目3</li>" in save_file
@@ -294,8 +294,8 @@ def test_convert_wp_txt_merges_adjacent_unordered_list_blocks_after_render() -> 
 
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
-    assert save_file.count("<!-- wp:list -->") == 1
-    assert save_file.count("<!-- /wp:list -->") == 1
+    assert save_file.count("<!-- wp:html -->") == 1
+    assert save_file.count("<!-- /wp:html -->") == 1
     assert save_file.count('<ul class="wp-block-list">') == 1
     assert "<li>項目1</li>" in save_file
     assert "<li>項目2</li>" in save_file
@@ -312,7 +312,7 @@ def test_convert_wp_txt_ordered_explicit_list() -> None:
 
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
-    assert '<!-- wp:list {"ordered":true} -->' in save_file
+    assert "<!-- wp:html -->" in save_file
     assert '<ol class="wp-block-list">' in save_file
     assert "<li>最初</li>" in save_file
     assert "<li>次</li>" in save_file
@@ -364,7 +364,7 @@ def test_convert_wp_txt_box_wraps_text_in_styled_html_block() -> None:
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
     assert "<!-- wp:html -->" in save_file
-    assert '<div style="border:1px solid #999;padding:16px;' in save_file
+    assert '<div style="display:inline-block;border:1px solid #999;padding:16px;' in save_file
     assert "注意文です。<br>&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;" in save_file
     assert "<br><br>次の段落です。" in save_file
     assert "<script>" not in save_file
@@ -431,6 +431,7 @@ def test_convert_wp_txt_notice_and_supplement_blocks() -> None:
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
     assert save_file.count("<!-- wp:html -->") == 2
+    assert save_file.count('<div style="display:inline-block;') == 2
     assert "<strong>注意</strong><br>保存前に確認してください。" in save_file
     assert "<strong>補足</strong><br>必要に応じて使います。" in save_file
     assert "[注意]" not in save_file
@@ -468,7 +469,7 @@ def test_convert_wp_txt_steps_block_to_ordered_list() -> None:
 
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
-    assert '<!-- wp:list {"ordered":true} -->' in save_file
+    assert "<!-- wp:html -->" in save_file
     assert "<li>管理画面を開く</li>" in save_file
     assert "<li>投稿を確認する</li>" in save_file
     assert "<li>保存する</li>" in save_file

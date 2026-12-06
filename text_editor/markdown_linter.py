@@ -98,7 +98,14 @@ def lint_markdown(load_file: str) -> list[LintIssue]:
     try:
         expand_role_markers(load_file)
     except RoleMarkerError as error:
-        issues.append(LintIssue("error", error.line_number, str(error), "@@@ の開始・終了行を確認してください。"))
+        issues = [
+            issue for issue in issues
+            if not (
+                issue.line == error.line_number
+                and issue.message == "Markdownコードブロックが閉じられていません。"
+            )
+        ]
+        issues.append(LintIssue("error", error.line_number, str(error), error.suggestion or "@@@ の開始・終了行を確認してください。"))
     return issues
 
 

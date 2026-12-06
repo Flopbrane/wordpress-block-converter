@@ -1,7 +1,6 @@
 """HTML表をWordPress Gutenberg向けHTMLに変換するモジュールです。"""
 from __future__ import annotations
 
-import json
 import re
 from html import escape
 
@@ -32,11 +31,6 @@ WORDPRESS_TABLE_COMMENT_PATTERN: re.Pattern[str] = re.compile(
     r"<!--\s*/?\s*wp:table(?:\s+\{.*?\})?\s*-->",
     re.IGNORECASE | re.DOTALL,
 )
-WORDPRESS_TABLE_BLOCK_PATTERN: re.Pattern[str] = re.compile(
-    r"\s*<!--\s*wp:table(?:\s+(\{.*?\}))?\s*-->.*?"
-    r"<!--\s*/wp:table\s*-->\s*",
-    re.IGNORECASE | re.DOTALL,
-)
 
 STRUCTURAL_TAGS = {
     "figure",
@@ -54,27 +48,15 @@ CELL_ATTRIBUTE_ORDER = ("class", "data-align", "scope", "colspan", "rowspan")
 
 
 def create_table_block(table_html: str) -> str:
-    """HTML表を標準tableブロックまたは内容保持用Custom HTMLへ変換します。"""
-    existing_layout, existing_attributes_supported = _existing_table_layout(table_html)
-    clean_table_html = _strip_wordpress_table_comments(table_html).strip()
-    if (
-        not existing_attributes_supported
-        and re.search(r"\bstyle\s*=", clean_table_html, re.IGNORECASE) is None
-    ):
+    """HTML表の構造と属性を保持してCustom HTMLブロックへ変換します。"""
+    if re.fullmatch(r"<!--\s*wp:html\s*-->.*<!--\s*/wp:html\s*-->", table_html.strip(), re.IGNORECASE | re.DOTALL):
         return table_html.strip()
-    if _requires_custom_html(clean_table_html):
-        return _create_custom_table_block(clean_table_html)
-
-    sections, caption = _extract_html_table_data(clean_table_html)
-    if not any(sections.values()):
-        return _create_custom_table_block(clean_table_html)
-
-    return _create_table_block_from_sections(
-        sections,
-        preserve_html=True,
-        caption=caption,
-        fixed_layout=existing_layout,
-    )
+    clean_table_html = _strip_wordpress_table_comments(table_html).strip()
+    if not re.search(r"<figure\b", clean_table_html, re.IGNORECASE):
+        figure_open = load_table_templates()["standard_table"]["figure_open"]
+        figure_close = load_table_templates()["standard_table"]["figure_close"]
+        clean_table_html = f"{figure_open}{clean_table_html}{figure_close}"
+    return _create_custom_table_block(clean_table_html)
 
 
 def create_table_block_from_rows(
@@ -82,8 +64,9 @@ def create_table_block_from_rows(
     rows: list[list[str]],
     convert_inline_code: bool = False,
     alignments: list[str | None] | None = None,
+    preserve_html: bool = False,
 ) -> str:
-    """Markdown・JSON・区切り値の行データを標準tableブロックへ変換します。"""
+    """Markdown・JSON・区切り値の行データをCustom HTMLの表へ変換します。"""
     sections: dict[str, list[list[dict[str, str]]]] = {
         "head": [],
         "body": [],
@@ -96,6 +79,7 @@ def create_table_block_from_rows(
                     "tag": "th",
                     "content": header.strip(),
                     "attributes": _column_alignment_attribute(alignments, index),
+                    "alignment": _column_alignment(alignments, index),
                 }
                 for index, header in enumerate(headers)
             ]
@@ -106,6 +90,7 @@ def create_table_block_from_rows(
                 "tag": "td",
                 "content": cell.strip(),
                 "attributes": _column_alignment_attribute(alignments, index),
+                "alignment": _column_alignment(alignments, index),
             }
             for index, cell in enumerate(row)
         ]
@@ -118,14 +103,20 @@ def create_table_block_from_rows(
     return _create_table_block_from_sections(
         sections,
         convert_inline_code=convert_inline_code,
+        preserve_html=preserve_html,
     )
 
 
 def _column_alignment_attribute(alignments: list[str | None] | None, index: int) -> str:
+    alignment = _column_alignment(alignments, index)
+    return f' data-align="{alignment}"' if alignment else ""
+
+
+def _column_alignment(alignments: list[str | None] | None, index: int) -> str:
     if alignments is None or index >= len(alignments):
         return ""
     alignment = alignments[index]
-    return f' data-align="{alignment}"' if alignment in {"left", "center", "right"} else ""
+    return alignment if alignment in {"left", "center", "right"} else ""
 
 
 def _create_table_block_from_sections(
@@ -138,7 +129,7 @@ def _create_table_block_from_sections(
 ) -> str:
     templates = load_table_templates()["standard_table"]
     table_open_key = "table_open" if fixed_layout else "table_open_auto_layout"
-    block_open_key = "block_open" if fixed_layout else "block_open_auto_layout"
+    custom_templates = load_table_templates()["custom_html"]
     table_parts = [templates[table_open_key]]
 
     for section_name in ("head", "body", "foot"):
@@ -163,9 +154,12 @@ def _create_table_block_from_sections(
     inner_html = "".join(table_parts)
     return "\n".join(
         (
-            templates[block_open_key],
-            f"{templates['figure_open']}{inner_html}{templates['figure_close']}",
-            templates["block_close"],
+            custom_templates["block_open"],
+            (
+                f"{templates['container_open']}{templates['generated_figure_open']}"
+                f"{inner_html}{templates['figure_close']}{templates['container_close']}"
+            ),
+            custom_templates["block_close"],
         )
     )
 
@@ -252,6 +246,8 @@ def _create_row_html(
             templates["cell"].format(
                 tag=cell["tag"],
                 attributes=cell["attributes"],
+                style=templates["cell_style"][cell["tag"]]
+                + f"text-align:{cell.get('alignment') or 'left'};",
                 content=content,
             )
         )
@@ -413,24 +409,3 @@ def _normalize_cell_attributes(tag: str, raw_attributes: str) -> str:
 
 def _strip_wordpress_table_comments(table_html: str) -> str:
     return WORDPRESS_TABLE_COMMENT_PATTERN.sub("", table_html)
-
-
-def _existing_table_layout(table_html: str) -> tuple[bool, bool]:
-    block_match = WORDPRESS_TABLE_BLOCK_PATTERN.fullmatch(table_html)
-    if block_match is None:
-        return True, True
-
-    attributes_text = block_match.group(1)
-    if attributes_text is None:
-        return True, True
-    try:
-        attributes = json.loads(attributes_text)
-    except json.JSONDecodeError:
-        return True, False
-    if not isinstance(attributes, dict) or set(attributes).difference({"hasFixedLayout"}):
-        return True, False
-
-    has_fixed_layout = attributes.get("hasFixedLayout", True)
-    if not isinstance(has_fixed_layout, bool):
-        return True, False
-    return has_fixed_layout, True

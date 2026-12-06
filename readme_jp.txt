@@ -1,11 +1,16 @@
 wp-converter 配布フォルダ用 README
 =================================
 
+Markdown・CSV・JSONから生成する表は、横スクロールとセル装飾付きのカスタムHTMLになります。HTML入力の表は元のstyleを保持します。
+Markdownの標準構文解析には同梱のmarkdown-it-pyを使用します。EXEの利用に別途Pythonパッケージのインストールは不要です。
+
 ソフト名:
 wp-converter
 
 目的:
 平文、Markdown、HTMLをWordPress Gutenberg向けHTMLへ変換するためのツールです。
+Markdownの@@@INFOなどの囲み枠ではコードフェンスを使用できます。コードの字下げ、タブ、空行を保持してpre/codeとして出力します。@@@ENDの前にコードフェンスを閉じてください。
+フェンスなしの囲み枠本文でも、行頭の半角スペースやタブは字下げとして表示します。コードの空白を厳密に保持する場合はフェンスを使用してください。
 
 起動方法:
 このフォルダ内の wp-converter.exe を実行してください。

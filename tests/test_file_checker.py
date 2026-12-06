@@ -132,6 +132,17 @@ def test_select_converter_detects_csv_from_content() -> None:
     converter = select_converter("sample.txt", load_file)
     save_file = converter(load_file)
 
-    assert "<!-- wp:table -->" in save_file
-    assert "<th>名前</th>" in save_file
-    assert "<td>商品A</td>" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert ">名前</th>" in save_file
+    assert ">商品A</td>" in save_file
+
+
+def test_markdown_extension_keeps_table_separator_as_alignment() -> None:
+    load_file = "| 左 | 右 |\n|:---|---:|\n| A | B |"
+
+    converter = select_converter("table.md", load_file)
+    save_file = converter(load_file)
+
+    assert 'text-align:left;">A</td>' in save_file
+    assert 'text-align:right;">B</td>' in save_file
+    assert ">:---</td>" not in save_file

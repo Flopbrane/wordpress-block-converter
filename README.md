@@ -67,12 +67,12 @@ Existing `.prewp_txt`, `.wp_txt`, and `.wptxt` drafts remain supported as a lega
 | -------------------- | ---------------------- |
 | Paragraph            | `core/paragraph`       |
 | Heading              | `core/heading`         |
-| List                 | `core/list`            |
+| List                 | `core/html` (`ul`/`ol`) |
 | Code                 | `core/code`            |
 | Quote                | `core/quote`           |
 | Spacer               | `core/spacer`          |
 | Separator            | `core/separator`       |
-| Table                | `core/table`           |
+| Table                | `core/html` (`table`)   |
 | Custom HTML          | `core/html`            |
 | Image                | `core/image`           |
 | Video file           | `core/video`           |
@@ -245,11 +245,13 @@ Supported simple HTML input includes:
 - `<a>`
 - `<strong>`, `<b>`, `<em>`, `<i>`
 
-For HTML table input, a plain table without inline styling is converted to a `wp:table` block. The standard output follows the bundled WordPress 7.1.3 save shape by pairing the default fixed-layout block with `<table class="has-fixed-layout">`. Core-supported `scope`, `colspan`, `rowspan`, text alignment, inline emphasis, and `figcaption` content are retained.
+Tables generated from Markdown, JSON, separated values, and PRE-WP text use `wp:html` around a horizontally scrollable `div`, `figure`, and `table`. The table and each cell have inline CSS for width, borders, padding, and background colors. Markdown column alignment is applied as `text-align` on each cell. Inline formatting, links, empty cells, and HTML escaping are retained; short Markdown rows are padded with empty cells. A `.md` file containing only a table is treated as Markdown, so its separator row controls alignment.
 
-A decorated table with inline `style=`, unsupported classes/attributes, or an outer table wrapper is kept as one `wp:html` block. The original table, wrapper, caption, cell content, and attributes are kept instead of rebuilding a simplified table. Existing `wp:table` input is not double wrapped; supported fixed/auto layout attributes remain synchronized with the table class, while unknown existing core attributes are left unchanged.
+Markdown parsing uses `markdown-it-py 4.3.0` for standard headings, paragraphs, lists, tables, code fences, links, and inline formatting. wp-conv still handles `@@@` frames, `:::` layouts, spacers, table styling, anchors, and Gutenberg output. The syntax dictionaries remain available to the linter and to wp-conv-specific rules. For source execution, install `requirements.txt` into the Python environment; development tools in `requestments_dev.txt` include those runtime dependencies.
 
-The editable table block outline is stored in `dictionaries/table_block_templates.json`. Row and cell data are still generated safely by Python. The PyInstaller specification includes this UTF-8 dictionary in distributed builds.
+HTML tables use `wp:html` regardless of decoration. Existing figure/table structure, classes, styles, captions, cell markup, and links are retained. Existing `wp:table` comments are removed, and an existing `wp:html` block is not wrapped twice. Lists and styled frames also use Custom HTML.
+
+The editable HTML table outline and cell styles are stored in `dictionaries/table_block_templates.json`. Row and cell data are generated safely by Python. The PyInstaller specification includes this UTF-8 dictionary in distributed builds. These styles apply only to newly generated tables; imported HTML tables keep their original markup and styles. The earlier `has-fixed-layout` output is no longer generated for row data.
 
 ### EXE build and bundled dictionaries
 
@@ -280,7 +282,7 @@ Backticks in `.html` and `.htm` files are preserved as ordinary text. The conver
 
 ### Separated Values
 
-CSV, TSV, SSV, and PSV files are converted into WordPress table blocks.
+CSV, TSV, SSV, and PSV files are converted into Custom HTML table blocks.
 
 - `.csv`: comma-separated
 - `.tsv`: tab-separated
@@ -372,7 +374,7 @@ For compatibility, the old `office` mode works the same as `middle`, and the old
 
 In `middle`, `high-security`, `office`, and `hi-security` modes, `\\` with whitespace on both sides is treated as an explicit in-paragraph line break and converted to `<br><br>`. Backslashes attached to text, such as Windows paths like `C:\Users\...`, are left unchanged to avoid breaking paths.
 
-For office WordPress output, the converter prefers WordPress core block comments such as `<!-- wp:paragraph -->`, `<!-- wp:heading -->`, `<!-- wp:list -->`, and `<!-- wp:table -->` instead of relying on free-form HTML alone.
+For office WordPress output, paragraphs and headings use their core blocks. Tables, lists, and frames use `<!-- wp:html -->`. Security modes retain the Custom HTML boundary for sanitized tables and lists while removing unsafe tags and inline styles.
 
 ### WP HTML / CSS lint
 
@@ -450,8 +452,8 @@ Temporary office WordPress warning:
 - It does not split the inner `p`, `ul`, `ol`, or nested `div` into separate Gutenberg blocks.
 - If Gutenberg block comments such as `wp:paragraph` or `wp:list` are found inside a protected frame, only those comments are removed so that the `wp:html` block contains ordinary HTML only.
 - Existing `wp:html` input is not wrapped in another `wp:html` block.
-- Decorated HTML tables are also kept as `wp:html` when `style=` appears on the table, row, header, or cell tags. Use `wp:table` for plain tables, and `wp:html` for tables with cell-level or row-level colors, backgrounds, borders, or padding.
-- WP HTML lint reports a mismatch between `hasFixedLayout` and the `has-fixed-layout` table class, and warns when row/cell `style` is written directly inside `wp:table`. A table intentionally kept in `wp:html` is not given that warning.
+- All converted tables use `wp:html`, including plain tables and tables with cell-level or row-level colors, backgrounds, borders, or padding.
+- For imported legacy `wp:table` blocks, WP HTML lint still checks `hasFixedLayout` against the `has-fixed-layout` class and warns about row/cell `style`. Newly generated `wp:html` tables are outside that legacy check.
 - After saving in office WordPress, keep the saved HTML as a real regression sample if more restrictions appear.
 
 For CSS files, it checks:
@@ -578,4 +580,7 @@ No license has been selected yet.
 
 ## `@@@` role markers in Markdown drafts
 
-Edit the `.md` or `.markdown` draft in Regex-Pad, then convert it with wp-conv. Each marker must occupy its own line. `@@@` inserts a 25px spacer; `@@@TOC` uses the existing automatic table of contents. The paired markers `@@@IMPORTANT`, `@@@INFO`, `@@@ADVICE`, `@@@CAUTION`, `@@@WARNING`, and `@@@BOX` end at `@@@END` and create colored Custom HTML callouts. Body text can contain paragraphs, bold text, links, and inline code. An unmatched, nested, empty, or unknown marker stops conversion with a line number. Markers inside code fences or `:::html` are left untouched; code fences are not supported inside a callout. Do not also run the older Regex-Pad `@@@` replacement macro on the same draft.
+Indentation spans inside callouts use `display:inline-block`.
+Generated `@@@` callout frames and PRE-WP box/notice/supplement frames also use `display:inline-block`.
+
+Edit the `.md` or `.markdown` draft in Regex-Pad, then convert it with wp-conv. Each marker must occupy its own line. `@@@` inserts a 25px spacer; `@@@TOC` uses the existing automatic table of contents. The paired markers `@@@IMPORTANT`, `@@@INFO`, `@@@ADVICE`, `@@@CAUTION`, `@@@WARNING`, and `@@@BOX` end at `@@@END` and create colored Custom HTML callouts. Body text can contain paragraphs, bold text, links, inline code, and fenced code (backticks or tildes). Fenced code inside a callout becomes `<pre><code>`, keeping indentation, tabs, blank lines and a validated language class. In unfenced callout text, lines beginning with spaces or tabs are grouped by indentation width and displayed using `span` with `padding-left`; a leading `&#x20;` or `&#32;` also counts as one space. Unindented text retains paragraph behavior. Use a fence when exact code whitespace matters. An unmatched, nested, empty, or unknown marker, an unclosed fence, or an invalid language name stops conversion with a line number. Markers inside code fences or `:::html` are left untouched. Do not also run the older Regex-Pad `@@@` replacement macro on the same draft.

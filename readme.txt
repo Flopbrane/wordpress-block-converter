@@ -1,8 +1,14 @@
 wp-converter portable package
 =============================
 
+Generated Markdown/CSV/JSON tables use a scrollable Custom HTML table with inline cell styling. Imported HTML table styles are preserved.
+Markdown syntax is parsed by bundled markdown-it-py; the EXE does not require a separate Python package installation.
+
 Purpose:
 wp-converter converts plain text, Markdown, and HTML into WordPress Gutenberg-compatible HTML.
+In Markdown, fenced code inside an @@@INFO or other @@@ callout keeps its indentation
+and is emitted as escaped pre/code HTML. Close the fence before @@@END.
+Unfenced callout lines with leading spaces or tabs use grouped HTML spans for indentation.
 
 How to start:
 Run wp-converter.exe in this folder.

@@ -56,7 +56,9 @@ wp_converter/
 
 Converters read source text and convert it into WordPress block HTML.
 
-- `markdown_converter.py`: convert Markdown
+- `markdown_converter.py`: Markdown変換の入口
+- `markdown_it_converter.py`: markdown-it-pyのトークンをGutenbergブロックへ変換
+- `markdown_specials.py`: 独自記法と囲み枠用の参照リンク
 - `text_converter.py`: convert plain text
 - `html_converter.py`: clean and convert existing HTML
 
@@ -91,6 +93,13 @@ Use block comments such as:
 
 For headings, use Gutenberg heading blocks.
 
+For generated tables, use one Custom HTML block with a scrollable wrapper and inline cell styles from `dictionaries/table_block_templates.json`. Preserve imported HTML table attributes and styles.
+
+Markdown `@@@` callouts are Custom HTML blocks. Keep fenced code inside a callout
+as escaped `pre`/`code` HTML while preserving indentation, tabs, and blank lines.
+Treat `@@@END` inside a code fence as literal code.
+For unfenced callout text, preserve leading indentation with grouped, escaped HTML spans.
+
 For lists, prefer simple and stable HTML output. If WordPress list blocks become unstable, use an HTML block.
 
 Example:
@@ -113,6 +122,7 @@ Example:
 - Do not rewrite unrelated files.
 - Do not make large refactors unless requested.
 - Use only the Python standard library at first.
+- Markdownの標準構文解析には、現在採用済みの `markdown-it-py` を使用します。実行用依存は `requirements.txt` に固定します。
 - Add pandas only if there is a clear benefit.
 
 ## Safety Policy

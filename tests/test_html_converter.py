@@ -59,33 +59,33 @@ from converters.html_converter import (
 )
 
 
-def test_convert_html_converts_unordered_list_to_list_block() -> None:
+def test_convert_html_keeps_unordered_list_as_custom_html() -> None:
     """ul/liをWordPressのlist/list-itemブロックへ変換するテストです。"""
     load_file = "<ul><li>りんご</li><li>`code` の説明</li></ul>"
 
     save_file = convert_html_to_gutenberg(load_file)
 
-    assert "<!-- wp:list -->" in save_file
-    assert '<ul class="wp-block-list">' in save_file
-    assert "<!-- wp:list-item -->" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert "<ul>" in save_file
+    assert "<!-- wp:list -->" not in save_file
     assert "<li>りんご</li>" in save_file
     assert "<li>`code` の説明</li>" in save_file
-    assert "<!-- wp:html -->" not in save_file
+    assert "<!-- /wp:html -->" in save_file
     assert "<code>code</code>" not in save_file
 
 
-def test_convert_html_converts_ordered_list_to_list_block() -> None:
+def test_convert_html_keeps_ordered_list_as_custom_html() -> None:
     """ol/liをordered付きのWordPress listブロックへ変換するテストです。"""
     load_file = "<ol><li>最初</li><li>次</li></ol>"
 
     save_file = convert_html_to_gutenberg(load_file)
 
-    assert '<!-- wp:list {"ordered":true} -->' in save_file
-    assert '<ol class="wp-block-list">' in save_file
-    assert "<!-- wp:list-item -->" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert "<ol>" in save_file
+    assert "<!-- wp:list -->" not in save_file
     assert "<li>最初</li>" in save_file
     assert "<li>次</li>" in save_file
-    assert "<!-- wp:html -->" not in save_file
+    assert "<!-- /wp:html -->" in save_file
 
 
 def test_convert_html_pre_code_is_display_code_not_executed_html() -> None:
@@ -226,11 +226,11 @@ def test_convert_html_simple_table_uses_table_block() -> None:
 
     save_file = convert_html_to_gutenberg(load_file)
 
-    assert "<!-- wp:table -->" in save_file
-    assert '<figure class="wp-block-table"><table class="has-fixed-layout">' in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert '<figure class="wp-block-table"><table>' in save_file
     assert "<th>種類</th>" in save_file
     assert "<td>メイン映像</td>" in save_file
-    assert "<!-- wp:html -->" not in save_file
+    assert save_file.count("<!-- wp:html -->") == 1
 
 
 def test_convert_html_styled_cell_table_uses_custom_html() -> None:
@@ -340,8 +340,8 @@ def test_convert_html_core_supported_cell_attributes_and_caption_use_table_block
 
     save_file = convert_html_to_gutenberg(load_file)
 
-    assert save_file.startswith("<!-- wp:table -->")
-    assert '<table class="has-fixed-layout">' in save_file
+    assert save_file.startswith("<!-- wp:html -->")
+    assert '<table>' in save_file
     assert '<th scope="col" colspan="2"><strong>種類</strong></th>' in save_file
     assert '<th scope="row" rowspan="2">A</th>' in save_file
     assert '<td class="has-text-align-center" data-align="center">内容</td>' in save_file
@@ -379,10 +379,10 @@ def test_convert_html_existing_auto_layout_table_keeps_comment_and_class_in_sync
 
     save_file = convert_html_to_gutenberg(load_file)
 
-    assert save_file.startswith('<!-- wp:table {"hasFixedLayout":false} -->')
+    assert save_file.startswith("<!-- wp:html -->")
     assert '<figure class="wp-block-table"><table><tbody>' in save_file
     assert "has-fixed-layout" not in save_file
-    assert save_file.endswith("<!-- /wp:table -->")
+    assert save_file.endswith("<!-- /wp:html -->")
 
 
 def test_convert_html_existing_table_with_unhandled_core_attributes_is_unchanged() -> None:
@@ -397,7 +397,9 @@ def test_convert_html_existing_table_with_unhandled_core_attributes_is_unchanged
 
     save_file = convert_html_to_gutenberg(load_file)
 
-    assert save_file == load_file
+    assert save_file.startswith("<!-- wp:html -->")
+    assert '<figure class="wp-block-table is-style-stripes">' in save_file
+    assert "<!-- wp:table" not in save_file
 
 
 def test_convert_html_table_inside_plain_wrapper_keeps_wrapper_in_custom_html() -> None:

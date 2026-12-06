@@ -160,9 +160,9 @@ def test_convert_file_supports_csv_table(tmp_path: Path) -> None:
     convert_file(load_file_path, save_file_path)
 
     save_file = save_file_path.read_text(encoding="utf-8")
-    assert "<!-- wp:table -->" in save_file
-    assert "<th>名前</th>" in save_file
-    assert "<td>商品A</td>" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert ">名前</th>" in save_file
+    assert ">商品A</td>" in save_file
 
 
 def test_convert_file_supports_json_sections(tmp_path: Path) -> None:
@@ -281,7 +281,7 @@ def test_convert_file_applies_office_mode_like_hi_security(tmp_path: Path) -> No
     assert "<!-- wp:paragraph -->" in save_file
     assert "通常本文です。 <br><br> 明示改行です。" in save_file
     assert "<code>&lt;h2&gt;見出し&lt;/h2&gt;</code>" in save_file
-    assert "<!-- wp:table -->" in save_file
+    assert "<!-- wp:html -->" in save_file
     assert '<figure class="wp-block-table">' in save_file
 
 
@@ -314,13 +314,13 @@ def test_convert_file_middle_mode_keeps_html_unordered_list_as_list_block(
     convert_file(load_file_path, save_file_path, mode="middle")
 
     save_file = save_file_path.read_text(encoding="utf-8")
-    assert "<!-- wp:list -->" in save_file
-    assert '<ul class="wp-block-list">' in save_file
-    assert "<!-- wp:list-item -->" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert "<ul>" in save_file
+    assert "<!-- wp:list-item -->" not in save_file
     assert "<li>りんご</li>" in save_file
     assert "<li>みかん</li>" in save_file
-    assert "<!-- /wp:list-item -->" in save_file
-    assert "<!-- /wp:list -->" in save_file
+    assert "<!-- /wp:list-item -->" not in save_file
+    assert "<!-- /wp:html -->" in save_file
 
 
 def test_convert_file_middle_mode_keeps_html_ordered_list_as_list_block(
@@ -334,13 +334,13 @@ def test_convert_file_middle_mode_keeps_html_ordered_list_as_list_block(
     convert_file(load_file_path, save_file_path, mode="middle")
 
     save_file = save_file_path.read_text(encoding="utf-8")
-    assert '<!-- wp:list {"ordered":true} -->' in save_file
-    assert '<ol class="wp-block-list">' in save_file
-    assert "<!-- wp:list-item -->" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert "<ol>" in save_file
+    assert "<!-- wp:list-item -->" not in save_file
     assert "<li>最初</li>" in save_file
     assert "<li>次</li>" in save_file
-    assert "<!-- /wp:list-item -->" in save_file
-    assert "<!-- /wp:list -->" in save_file
+    assert "<!-- /wp:list-item -->" not in save_file
+    assert "<!-- /wp:html -->" in save_file
 
 
 def test_convert_file_office_mode_removes_dangerous_html(tmp_path: Path) -> None:

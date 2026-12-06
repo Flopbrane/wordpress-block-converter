@@ -9,18 +9,19 @@ from dictionaries import table_templates
 from lint import lint_wp_html
 
 
-def test_standard_table_matches_wordpress_fixed_layout_save_shape() -> None:
-    """WordPress 7.1.3の既定fixed layoutとHTMLを対応させるテストです。"""
+def test_standard_table_uses_custom_html_and_keeps_table_shape() -> None:
+    """生成表は横スクロール可能なカスタムHTMLとセル装飾を持ちます。"""
     save_file = create_table_block_from_rows(["項目"], [["内容"]])
 
-    assert save_file == (
-        "<!-- wp:table -->\n"
-        '<figure class="wp-block-table"><table class="has-fixed-layout">'
-        "<thead><tr><th>項目</th></tr></thead>"
-        "<tbody><tr><td>内容</td></tr></tbody>"
-        "</table></figure>\n"
-        "<!-- /wp:table -->"
-    )
+    assert save_file.startswith('<!-- wp:html -->\n<div class="wp-converter-table-scroll"')
+    assert 'overflow-x:auto' in save_file
+    assert '<figure class="wp-block-table" style="margin:0;">' in save_file
+    assert '<table style="border-collapse:collapse;width:max-content;min-width:100%;table-layout:auto;">' in save_file
+    assert '<thead><tr><th style="background-color:#eef8ff;' in save_file
+    assert '<tbody><tr><td style="background-color:#ffffff;' in save_file
+    assert 'border:1px solid #cccccc;padding:10px;text-align:left;">項目</th>' in save_file
+    assert save_file.endswith('</table></figure></div>\n<!-- /wp:html -->')
+    assert 'has-fixed-layout' not in save_file
     assert lint_wp_html(save_file) == []
 
 
@@ -36,11 +37,10 @@ def test_table_template_json_has_required_output_sections() -> None:
     """UTF-8辞書が通常実行で読み込め、必要項目を持つテストです。"""
     load_file = table_templates.load_table_templates()
 
-    assert load_file["wordpress_core_version"] == "7.1.3"
-    assert load_file["standard_table"]["table_open"] == (
-        '<table class="has-fixed-layout">'
-    )
-    assert load_file["standard_table"]["table_open_auto_layout"] == "<table>"
+    assert "wordpress_core_version" not in load_file
+    assert 'overflow-x:auto' in load_file["standard_table"]["container_open"]
+    assert 'border-collapse:collapse' in load_file["standard_table"]["table_open"]
+    assert 'background-color:' in load_file["standard_table"]["cell_style"]["td"]
     assert load_file["custom_html"]["block_open"] == "<!-- wp:html -->"
 
 
@@ -52,9 +52,10 @@ def test_table_output_uses_editable_json_template(
     load_file = json.loads(
         table_templates.TABLE_TEMPLATE_PATH.read_text(encoding="utf-8")
     )
-    load_file["standard_table"]["figure_open"] = (
+    load_file["standard_table"]["generated_figure_open"] = (
         '<figure class="wp-block-table test-template">'
     )
+    load_file["standard_table"]["cell_style"]["td"] = "background-color:#fedcba;"
     load_file_path = tmp_path / "table_block_templates.json"
     load_file_path.write_text(
         json.dumps(load_file, ensure_ascii=False, indent=2),
@@ -69,6 +70,7 @@ def test_table_output_uses_editable_json_template(
         table_templates.load_table_templates.cache_clear()
 
     assert '<figure class="wp-block-table test-template">' in save_file
+    assert 'background-color:#fedcba;text-align:left;' in save_file
 
 
 def test_pyinstaller_spec_packages_table_template_dictionary() -> None:

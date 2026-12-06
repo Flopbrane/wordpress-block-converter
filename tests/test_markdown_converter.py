@@ -79,17 +79,17 @@ def test_nested_mixed_list_keeps_child_inside_parent() -> None:
     assert "<!-- wp:list -->" not in save_file
 
 
-def test_markdown_table_alignment_uses_core_cell_data_align() -> None:
+def test_markdown_table_alignment_uses_cell_css() -> None:
     load_file = "| 左 | 中 | 右 |\n|:---|:---:|---:|\n| A | B | C |"
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert '<th data-align="left">左</th>' in save_file
-    assert '<th data-align="center">中</th>' in save_file
-    assert '<th data-align="right">右</th>' in save_file
-    assert '<td data-align="left">A</td>' in save_file
-    assert '<td data-align="center">B</td>' in save_file
-    assert '<td data-align="right">C</td>' in save_file
+    assert 'data-align="left" style="' in save_file
+    assert 'data-align="center" style="' in save_file
+    assert 'data-align="right" style="' in save_file
+    assert 'text-align:left;">A</td>' in save_file
+    assert 'text-align:center;">B</td>' in save_file
+    assert 'text-align:right;">C</td>' in save_file
 
 
 def test_tilde_fence_keeps_markdown_inside_code() -> None:
@@ -233,7 +233,7 @@ def test_invalid_anchor_suffix_stays_visible() -> None:
 def test_plus_marked_items_are_a_list() -> None:
     save_file = convert_markdown_to_gutenberg("+ りんご\n+ みかん")
 
-    assert "<!-- wp:list -->" in save_file
+    assert "<!-- wp:html -->" in save_file
     assert "<li>りんご</li>" in save_file
     assert "<li>みかん</li>" in save_file
 
@@ -241,8 +241,8 @@ def test_plus_marked_items_are_a_list() -> None:
 def test_escaped_pipe_stays_inside_one_table_cell() -> None:
     save_file = convert_markdown_to_gutenberg("| 名前 | 説明 |\n|---|---|\n| A\\|B | 一組 |")
 
-    assert "<td>A|B</td><td>一組</td>" in save_file
-    assert save_file.count("<td>") == 2
+    assert ">A|B</td><td" in save_file
+    assert save_file.count("</td>") == 2
 
 
 def test_convert_markdown_converts_h2_to_heading_block() -> None:
@@ -296,10 +296,10 @@ def test_convert_markdown_separates_table_list_and_code_from_paragraph() -> None
     save_file = convert_markdown_to_gutenberg(load_file)
 
     assert "<p>前の文章です。</p>" in save_file
-    assert "<!-- wp:table -->" in save_file
-    assert '<table class="has-fixed-layout">' in save_file
-    assert "<!-- wp:list -->" in save_file
-    assert "<!-- wp:list-item -->" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert 'border-collapse:collapse' in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert "<!-- wp:list-item -->" not in save_file
     assert "<!-- wp:code -->" in save_file
     assert "<p>後の文章です。</p>" in save_file
     assert "<p>前の文章です。<br><br>| 名前 | 値 |" not in save_file
@@ -318,7 +318,7 @@ def test_convert_markdown_table_keeps_escaped_html_as_text() -> None:
     save_file = convert_markdown_to_gutenberg(load_file)
 
     assert "<strong>文字</strong>" not in save_file
-    assert "&lt;strong&gt;文字\\&lt;/strong&gt;" in save_file
+    assert "&lt;strong&gt;文字&lt;/strong&gt;" in save_file
 
 
 def test_convert_markdown_adds_ordered_list_attributes() -> None:
@@ -327,9 +327,9 @@ def test_convert_markdown_adds_ordered_list_attributes() -> None:
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert '<!-- wp:list {"ordered":true} -->' in save_file
+    assert "<!-- wp:html -->" in save_file
     assert '<ol class="wp-block-list">' in save_file
-    assert "<!-- wp:list-item -->" in save_file
+    assert "<!-- wp:list-item -->" not in save_file
     assert "<li>最初</li>" in save_file
 
 
@@ -339,13 +339,13 @@ def test_convert_markdown_wraps_unordered_list_items_with_wordpress_comments() -
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert "<!-- wp:list -->" in save_file
+    assert "<!-- wp:html -->" in save_file
     assert '<ul class="wp-block-list">' in save_file
-    assert "<!-- wp:list-item -->" in save_file
+    assert "<!-- wp:list-item -->" not in save_file
     assert "<li>項目1</li>" in save_file
     assert "<li>項目2</li>" in save_file
-    assert "<!-- /wp:list-item -->" in save_file
-    assert "<!-- /wp:list -->" in save_file
+    assert "<!-- /wp:list-item -->" not in save_file
+    assert "<!-- /wp:html -->" in save_file
 
 
 def test_convert_markdown_merges_adjacent_unordered_list_blocks_after_render() -> None:
@@ -354,13 +354,13 @@ def test_convert_markdown_merges_adjacent_unordered_list_blocks_after_render() -
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert save_file.count("<!-- wp:list -->") == 1
-    assert save_file.count("<!-- /wp:list -->") == 1
+    assert save_file.count("<!-- wp:html -->") == 1
+    assert save_file.count("<!-- /wp:html -->") == 1
     assert save_file.count('<ul class="wp-block-list">') == 1
     assert "<li>項目1</li>" in save_file
     assert "<li>項目2</li>" in save_file
     assert (
-        "</ul>\n<!-- /wp:list -->\n\n<!-- wp:list -->\n<ul class=\"wp-block-list\">"
+        "</ul>\n<!-- /wp:html -->\n\n<!-- wp:html -->\n<ul class=\"wp-block-list\">"
         not in save_file
     )
 
@@ -371,14 +371,14 @@ def test_convert_markdown_merges_adjacent_ordered_list_blocks_after_render() -> 
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert save_file.count('<!-- wp:list {"ordered":true} -->') == 1
-    assert save_file.count("<!-- /wp:list -->") == 1
+    assert save_file.count("<!-- wp:html -->") == 1
+    assert save_file.count("<!-- /wp:html -->") == 1
     assert save_file.count('<ol class="wp-block-list">') == 1
     assert "<li>最初</li>" in save_file
     assert "<li>次</li>" in save_file
     assert (
-        "</ol>\n<!-- /wp:list -->\n\n"
-        '<!-- wp:list {"ordered":true} -->\n<ol class="wp-block-list">'
+        "</ol>\n<!-- /wp:html -->\n\n"
+        '<!-- wp:html -->\n<ol class="wp-block-list">'
         not in save_file
     )
 
@@ -516,6 +516,30 @@ def test_convert_markdown_fenced_html_code_does_not_double_escape_entities() -> 
 
     assert "&lt;h1&gt;Hello &amp;amp; goodbye&lt;/h1&gt;" in save_file
     assert "&amp;lt;h1&amp;gt;" not in save_file
+
+
+def test_markdown_library_handles_setext_heading_and_nested_inline_markup() -> None:
+    load_file = "見出し\n======\n\n**強調 [資料](https://example.com/)**"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<h1 class="wp-block-heading">見出し</h1>' in save_file
+    assert '<strong>強調 <a href="https://example.com/">資料</a></strong>' in save_file
+
+
+def test_markdown_line_break_keeps_wordpress_paragraph_spacing() -> None:
+    save_file = convert_markdown_to_gutenberg("1行目\n2行目")
+
+    assert "<p>1行目<br><br>2行目</p>" in save_file
+
+
+def test_fenced_code_inside_list_keeps_line_breaks() -> None:
+    load_file = "- 親\n  ```python\n  x = 1\n  y = 2\n  ```"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert '<ul class="wp-block-list">' in save_file
+    assert '<pre><code class="language-python">x = 1\ny = 2\n</code></pre>' in save_file
 
 
 def test_convert_markdown_multiline_code_keeps_line_breaks_without_leading_blank() -> None:

@@ -40,7 +40,7 @@ def test_convert_json_items_to_list_block() -> None:
 
     save_file = convert_json_to_gutenberg(load_file)
 
-    assert "<!-- wp:list -->" in save_file
+    assert "<!-- wp:html -->" in save_file
     assert "<li>制作</li>" in save_file
     assert "<li>改善</li>" in save_file
 
@@ -58,11 +58,11 @@ def test_convert_json_table_rows_to_table_block() -> None:
 
     save_file = convert_json_to_gutenberg(load_file)
 
-    assert "<!-- wp:table -->" in save_file
-    assert '<table class="has-fixed-layout">' in save_file
-    assert "<th>商品</th>" in save_file
-    assert "<td>Aプラン</td>" in save_file
-    assert "<td>2000円</td>" in save_file
+    assert "<!-- wp:html -->" in save_file
+    assert 'border-collapse:collapse' in save_file
+    assert ">商品</th>" in save_file
+    assert ">Aプラン</td>" in save_file
+    assert ">2000円</td>" in save_file
 
 
 def test_convert_json_faq_to_heading_and_paragraph_blocks() -> None:

@@ -9,10 +9,10 @@ from typing import Any
 TABLE_TEMPLATE_PATH = Path(__file__).resolve().parent / "table_block_templates.json"
 
 _STANDARD_KEYS = {
-    "block_open",
-    "block_open_auto_layout",
-    "block_close",
+    "container_open",
+    "container_close",
     "figure_open",
+    "generated_figure_open",
     "figure_close",
     "table_open",
     "table_open_auto_layout",
@@ -21,6 +21,7 @@ _STANDARD_KEYS = {
     "section_close",
     "row",
     "cell",
+    "cell_style",
     "caption",
 }
 _SECTION_KEYS = {"head", "body", "foot"}
@@ -50,6 +51,11 @@ def load_table_templates() -> dict[str, Any]:
                 + ", ".join(sorted(missing_sections))
             )
 
+    cell_styles = _required_dict(standard_table, "cell_style")
+    for tag in ("th", "td"):
+        if not isinstance(cell_styles.get(tag), str) or not cell_styles[tag]:
+            raise ValueError(f"standard_table.cell_style.{tag} must be a non-empty string")
+
     for key in ("block_open", "block_close"):
         if not isinstance(custom_html.get(key), str) or not custom_html[key]:
             raise ValueError(f"custom_html.{key} must be a non-empty string")
@@ -68,7 +74,7 @@ def _required_dict(load_file: dict[str, Any], key: str) -> dict[str, Any]:
 def _validate_placeholders(standard_table: dict[str, Any]) -> None:
     expected = {
         "row": {"{cells}"},
-        "cell": {"{tag}", "{attributes}", "{content}"},
+        "cell": {"{tag}", "{attributes}", "{style}", "{content}"},
         "caption": {"{content}"},
     }
     for key, placeholders in expected.items():

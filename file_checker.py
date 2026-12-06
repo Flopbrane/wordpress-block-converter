@@ -148,6 +148,9 @@ def _select_converter_by_content(
         return convert_source_html_to_gutenberg
     if _looks_like_wp_txt(load_file):
         return convert_wp_txt_to_gutenberg
+    # 表だけの.mdはCSV/PSVに見えてもMarkdownの配置行を優先します。
+    if file_extension in MARKDOWN_EXTENSIONS:
+        return convert_markdown_to_gutenberg
     if _looks_like_separated_values(load_file):
         return lambda load_file_text: convert_separated_values_to_gutenberg(
             load_file_text,
