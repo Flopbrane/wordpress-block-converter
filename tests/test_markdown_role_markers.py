@@ -44,6 +44,21 @@ def test_spacer_and_toc_use_existing_blocks() -> None:
     assert "@@@" not in save_file
 
 
+def test_adjacent_markers_remain_blocks_without_blank_lines() -> None:
+    load_file = (
+        "# 記事\n@@@TOC\n@@@\n## 章\n本文1\n@@@\n本文2\n"
+        "@@@INFO\n補足\n@@@END\n@@@\n次の段落"
+    )
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert save_file.count('<!-- wp:spacer {"height":"25px"} -->') == 3
+    assert "[spacer:25]" not in save_file
+    assert "[wpconv-toc]" not in save_file
+    assert 'href="#section-1"' in save_file
+    assert "補足" in save_file
+
+
 def test_markers_inside_code_and_html_layout_remain_literal() -> None:
     load_file = "```text\n@@@WARNING\n@@@END\n```\n\n:::html\n<div>@@@</div>\n:::"
     save_file = convert_markdown_to_gutenberg(load_file)
@@ -95,9 +110,26 @@ def test_role_can_mix_paragraphs_and_fenced_code(role: str) -> None:
     assert save_file.count("<!-- wp:html -->") == 1
     assert "<!-- wp:code -->" not in save_file
     assert "<p>説明 <strong>重要</strong></p>" in save_file
-    assert '<code class="language-sql">SELECT\n  ID\n    post_title\n\tFROM wp_posts;\n\n-- コメント</code>' in save_file
+    assert '<div style="background-color:#f2f2f2;' in save_file
+    assert 'class="language-sql" style=' in save_file
+    assert '>SELECT\n  ID\n    post_title\n\tFROM wp_posts;\n\n-- コメント</code>' in save_file
     assert "<p>結論</p>" in save_file
     assert "white-space:pre" in save_file and "overflow-x:auto" in save_file
+
+
+def test_standalone_sql_fence_uses_framed_html_and_keeps_code() -> None:
+    load_file = "```sql\nSELECT\t\t-- comment\n    ID, <tag> & value\nFROM wp_posts;\n```"
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+
+    assert save_file.count("<!-- wp:html -->") == 1
+    assert "<!-- wp:code -->" not in save_file
+    assert '<div style="background-color:#f2f2f2;border:1px solid #999999;' in save_file
+    assert "font-size:18px;font-weight:700;line-height:1.7" in save_file
+    assert "overflow-x:auto;white-space:pre" in save_file
+    assert 'class="language-sql" style=' in save_file
+    assert "SELECT\t\t-- comment\n    ID, &lt;tag&gt; &amp; value\nFROM wp_posts;</code>" in save_file
+    assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
 
 
 @pytest.mark.parametrize("language", ["python", "javascript", "typescript", "html", "css"])
@@ -127,6 +159,28 @@ def test_role_accepts_multiple_fences_and_plain_sql_as_paragraph() -> None:
     assert "\tprint('ok')</code>" in save_file
 
 
+def test_sql_comment_hyphens_survive_saved_html(tmp_path: Path) -> None:
+    load_file_path = tmp_path / "sql.md"
+    save_file_path = tmp_path / "sql.wp_html"
+    load_file_path.write_text(
+        "@@@INFO\nSELECT -- 今回の命令文\n    ID, -- 記事番号\n"
+        "FROM wp_posts; -- 読み取り対象\n@@@END\n\n"
+        "@@@INFO\n```sql\n-- ここからコメント\n"
+        "SELECT ID FROM wp_posts; -- 行末コメント\n```\n@@@END",
+        encoding="utf-8",
+    )
+
+    convert_file(load_file_path, save_file_path)
+    save_file = save_file_path.read_text(encoding="utf-8")
+
+    assert "SELECT -- 今回の命令文" in save_file
+    assert "ID, -- 記事番号" in save_file
+    assert "FROM wp_posts; -- 読み取り対象" in save_file
+    assert "-- ここからコメント" in save_file
+    assert "SELECT ID FROM wp_posts; -- 行末コメント" in save_file
+    assert "–" not in save_file and "—" not in save_file
+
+
 def test_role_code_can_contain_layout_delimiter_as_text() -> None:
     load_file = "@@@INFO\n```text\nline\n:::\nend\n```\n@@@END"
     save_file = convert_markdown_to_gutenberg(load_file)
@@ -137,7 +191,8 @@ def test_role_code_can_contain_layout_delimiter_as_text() -> None:
 def test_role_supports_tilde_fence_and_plain_sql_without_fence() -> None:
     fenced = convert_markdown_to_gutenberg("@@@INFO\n~~~sql\n\tSELECT\n  ID\n~~~\n@@@END")
     plain = "@@@INFO\n\nSELECT -- コメント\n\n    ID, -- 記事番号\n\nFROM wp_posts;\n@@@END"
-    assert '<code class="language-sql">\tSELECT\n  ID</code>' in fenced
+    assert 'class="language-sql" style=' in fenced
+    assert '>\tSELECT\n  ID</code>' in fenced
     assert lint_markdown(plain) == []
     assert "<p>SELECT -- コメント</p>" in convert_markdown_to_gutenberg(plain)
 
@@ -167,7 +222,8 @@ def test_failed_role_parse_does_not_affect_next_conversion() -> None:
     with pytest.raises(RoleMarkerError):
         convert_markdown_to_gutenberg("@@@INFO\n```sql\nSELECT\n@@@END")
     save_file = convert_markdown_to_gutenberg("@@@INFO\n```sql\nSELECT\n```\n@@@END")
-    assert '<code class="language-sql">SELECT</code>' in save_file
+    assert 'class="language-sql" style=' in save_file
+    assert '>SELECT</code>' in save_file
 
 
 def test_deleting_both_fence_markers_leaves_valid_plain_text() -> None:
@@ -254,7 +310,8 @@ def test_role_code_does_not_change_unrelated_markdown() -> None:
     save_file = convert_markdown_to_gutenberg(load_file)
     assert "<!-- wp:heading" in save_file
     assert "<ul" in save_file and "<table" in save_file
-    assert '<pre class="wp-block-code"><code>  outside</code></pre>' in save_file
+    assert '<div style="background-color:#f2f2f2;' in save_file
+    assert '>  outside</code></pre>' in save_file
     assert "<!-- wp:spacer" in save_file
 
 

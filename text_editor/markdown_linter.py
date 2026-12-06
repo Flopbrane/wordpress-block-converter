@@ -25,13 +25,17 @@ def lint_markdown(load_file: str) -> list[LintIssue]:
     for line_number, line in enumerate(load_file.splitlines(), start=1):
         fence_match = CODE_FENCE_PATTERN.match(line)
         if open_fence is not None:
-            if (
-                fence_match
-                and fence_match.group(1)[0] == open_fence[0]
-                and len(fence_match.group(1)) >= len(open_fence)
-                and not line[fence_match.end():].strip()
-            ):
-                open_fence = None
+            if fence_match and fence_match.group(1)[0] == open_fence[0] and len(fence_match.group(1)) >= len(open_fence):
+                suffix = line[fence_match.end():].strip()
+                if not suffix:
+                    open_fence = None
+                elif re.fullmatch(r"[;,.]+", suffix):
+                    issues.append(LintIssue(
+                        "warning",
+                        line_number,
+                        "コードフェンスの閉じ記号の後ろに句読記号があります。コードが次の本文まで続く可能性があります。",
+                        "閉じ行は ``` のみとし、SQLの ; は直前のコード行末へ移してください。",
+                    ))
             continue
         if fence_match:
             open_fence = fence_match.group(1)

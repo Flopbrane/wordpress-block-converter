@@ -97,7 +97,7 @@ def test_tilde_fence_keeps_markdown_inside_code() -> None:
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert "<!-- wp:code -->" in save_file
+    assert '<div style="background-color:#f2f2f2;' in save_file
     assert "## 見出しではない" in save_file
     assert "<!-- wp:heading" not in save_file
     assert "<p>本文</p>" in save_file
@@ -300,7 +300,7 @@ def test_convert_markdown_separates_table_list_and_code_from_paragraph() -> None
     assert 'border-collapse:collapse' in save_file
     assert "<!-- wp:html -->" in save_file
     assert "<!-- wp:list-item -->" not in save_file
-    assert "<!-- wp:code -->" in save_file
+    assert '<div style="background-color:#f2f2f2;' in save_file
     assert "<p>後の文章です。</p>" in save_file
     assert "<p>前の文章です。<br><br>| 名前 | 値 |" not in save_file
     assert "<p>- 項目1" not in save_file
@@ -465,7 +465,7 @@ def test_convert_markdown_does_not_parse_markdown_inside_fenced_code() -> None:
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert "<!-- wp:code -->" in save_file
+    assert '<div style="background-color:#f2f2f2;' in save_file
     assert "<!-- wp:heading" not in save_file
     assert "<!-- wp:table -->" not in save_file
     assert "## 見出しではありません" in save_file
@@ -483,10 +483,10 @@ def test_convert_markdown_fenced_python_code_keeps_body() -> None:
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert "<!-- wp:code -->" in save_file
+    assert "<!-- wp:html -->" in save_file
     assert 'def hello():\n    print("Hello")' in save_file
     assert "&quot;" not in save_file
-    assert "<!-- /wp:code -->" in save_file
+    assert "<!-- /wp:html -->" in save_file
 
 
 def test_convert_markdown_fenced_html_code_is_escaped_for_display() -> None:
@@ -539,7 +539,9 @@ def test_fenced_code_inside_list_keeps_line_breaks() -> None:
     save_file = convert_markdown_to_gutenberg(load_file)
 
     assert '<ul class="wp-block-list">' in save_file
-    assert '<pre><code class="language-python">x = 1\ny = 2\n</code></pre>' in save_file
+    assert '<div style="background-color:#f2f2f2;' in save_file
+    assert 'class="language-python" style=' in save_file
+    assert '>x = 1\ny = 2\n</code></pre>' in save_file
 
 
 def test_convert_markdown_multiline_code_keeps_line_breaks_without_leading_blank() -> None:
@@ -555,6 +557,7 @@ def test_convert_markdown_multiline_code_keeps_line_breaks_without_leading_blank
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert '<pre class="wp-block-code"><code>{\n  "name": "wp-conv",' in save_file
+    assert 'class="language-json" style=' in save_file
+    assert '>{\n  "name": "wp-conv",' in save_file
     assert '\n  "enabled": true\n}' in save_file
     assert "<code>\n{" not in save_file

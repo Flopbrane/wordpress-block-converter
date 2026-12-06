@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from blocks.code import escape_code_text
+from blocks.code import create_framed_code_html
 from blocks.inline import format_inline_text
 
 SPACER_HEIGHT = 25
@@ -169,13 +169,7 @@ def _render_role(role_name: str, role_lines: list[str]) -> list[str]:
         fence_match = FENCE_PATTERN.match(line)
         if code_fence is not None:
             if _is_fence_close(line, fence_match, code_fence):
-                language_class = f' class="language-{language}"' if language else ""
-                safe_code = escape_code_text("\n".join(code_lines))
-                paragraphs.append(
-                    '<pre style="overflow-x:auto;white-space:pre;font-family:monospace;'
-                    'font-weight:normal;"><code'
-                    f'{language_class}>{safe_code}</code></pre>'
-                )
+                paragraphs.append(create_framed_code_html("\n".join(code_lines), language))
                 code_lines.clear()
                 code_fence = None
             else:

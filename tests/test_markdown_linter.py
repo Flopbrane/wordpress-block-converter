@@ -24,6 +24,16 @@ def test_markdown_lint_reports_unclosed_code_fence() -> None:
     assert "コードブロック" in issues[0].message
 
 
+def test_markdown_lint_warns_about_punctuation_after_closing_fence() -> None:
+    issues = lint_markdown("```sql\nSELECT ID FROM wp_posts\n```;\n本文\n```")
+
+    assert len(issues) == 1
+    assert issues[0].level == "warning"
+    assert issues[0].line == 3
+    assert "閉じ記号" in issues[0].message
+    assert "```" in issues[0].hint
+
+
 def test_markdown_lint_reports_heading_without_space() -> None:
     issues = lint_markdown("##見出し")
 

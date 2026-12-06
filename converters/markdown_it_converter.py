@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from html import escape
 from typing import Any
@@ -12,7 +13,11 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from blocks.anchor import is_valid_anchor, split_anchor_suffix
-from blocks.code import create_code_block
+from blocks.code import (
+    create_code_block,
+    create_framed_code_block,
+    create_framed_code_html,
+)
 from blocks.html_block import create_html_block
 from blocks.inline import format_inline_text, has_inline_anchor, has_inline_image
 from blocks.list_block import create_list_block, normalize_adjacent_list_blocks
@@ -42,9 +47,10 @@ def convert_with_markdown_it(load_file: str) -> str:
     """標準構文をライブラリ、独自構文をwp-convで処理します。"""
     prepared = expand_role_markers(prepare_reference_links(load_file))
     source, layouts = _protect_layouts(prepared)
-    md = MarkdownIt("commonmark", {"html": False, "breaks": True}).enable(
+    md = MarkdownIt("commonmark", {"html": False, "breaks": True, "typographer": False}).enable(
         ["table", "strikethrough"]
     )
+    md.add_render_rule("fence", _render_nested_fence)
     env: dict[str, Any] = {}
     blocks = _collect_blocks(md.parse(source, env), layouts)
     blocks = _prepare_toc(blocks)
@@ -105,6 +111,10 @@ def _protect_layouts(load_file: str) -> tuple[str, dict[str, ParsedBlock]]:
             layout_name = stripped[3:].strip()
             if layout_name:
                 continue
+        # Markdownでは空行がないと独自の単独行記法が本文に結合される。
+        if stripped == "[wpconv-toc]" or render_special_paragraph(stripped) is not None:
+            output.extend(["", stripped, ""])
+            continue
         output.append(line)
     if layout_name:
         close_layout()
@@ -175,6 +185,18 @@ def _render_inline(md: MarkdownIt, token: Token, env: dict[str, Any]) -> str:
     return _restore_unicode_fragment_links(html)
 
 
+def _fence_language(info: str) -> str:
+    return info.strip().split(maxsplit=1)[0] if info.strip() else ""
+
+
+def _render_nested_fence(
+    _renderer: Any, tokens: Sequence[Token], index: int, _options: Any, _env: Any
+) -> str:
+    """リストや引用内のコードフェンスにも同じ灰色枠を付けます。"""
+    token = tokens[index]
+    return create_framed_code_html(token.content, _fence_language(token.info)) + "\n"
+
+
 def _restore_unicode_fragment_links(html: str) -> str:
     """WordPressのUnicodeアンカーIDに合わせてページ内リンクを戻します。"""
     def restore(match: re.Match[str]) -> str:
@@ -199,7 +221,10 @@ def _render_block(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> st
         return _render_paragraph(block, md, env)
     if block.kind == "heading_open":
         return _render_heading(block, md, env)
-    if block.kind in {"fence", "code_block"}:
+    if block.kind == "fence":
+        token = block.tokens[0]
+        return create_framed_code_block(token.content.removesuffix("\n"), _fence_language(token.info))
+    if block.kind == "code_block":
         return create_code_block(block.tokens[0].content.removesuffix("\n"))
     if block.kind in {"bullet_list_open", "ordered_list_open"}:
         return _render_list(block, md, env)
