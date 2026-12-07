@@ -6,12 +6,19 @@ Markdown syntax is parsed by bundled markdown-it-py; the EXE does not require a 
 
 Purpose:
 wp-converter converts plain text, Markdown, and HTML into WordPress Gutenberg-compatible HTML.
+Existing WordPress list, table, and styled group frames are migrated to Custom HTML. Malformed blocks and frames with dynamic child blocks remain unchanged for review.
 In Markdown, fenced code inside an @@@INFO or other @@@ callout keeps its indentation
 and is emitted as escaped pre/code HTML. Close the fence before @@@END.
 Unfenced callout lines with leading spaces or tabs use grouped HTML spans for indentation.
 
 How to start:
 Run wp-converter.exe in this folder.
+
+GUI usage:
+Select multiple source files with Ctrl or Shift. The save dialog's
+"全てのファイルをこのフォルダに保存する" checkbox saves the remaining selected files
+in the same folder using default names. Existing names receive numeric suffixes.
+The completion dialog can open the folder, convert the next file, or exit.
 
 Portable runtime policy:
 This package is designed to keep runtime files inside this application folder when possible.

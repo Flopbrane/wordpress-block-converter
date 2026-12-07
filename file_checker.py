@@ -21,6 +21,7 @@ from converters.json_converter import convert_json_to_gutenberg
 from converters.markdown_converter import convert_markdown_to_gutenberg
 from converters.separated_values_converter import convert_separated_values_to_gutenberg
 from converters.text_converter import convert_text_to_gutenberg
+from converters.wordpress_block_migration import migrate_existing_wordpress_blocks
 from converters.wp_txt_converter import convert_wp_txt_to_gutenberg
 from dictionaries.html_dict import HTML_EXTENSIONS, HTML_SOURCE_EXTENSIONS
 from dictionaries.json_dict import JSON_EXTENSIONS
@@ -129,8 +130,8 @@ def select_converter(
 
 
 def keep_existing_wordpress_html(load_file: str) -> str:
-    """既存のWordPressブロックHTMLは二重変換せず、そのまま返します。"""
-    return load_file
+    """既存のWordPress HTMLを保持し、旧式の表・リスト・装飾枠だけ移行します。"""
+    return migrate_existing_wordpress_blocks(load_file)
 
 
 # pylint: disable-next=too-many-return-statements

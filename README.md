@@ -251,6 +251,8 @@ Markdown parsing uses `markdown-it-py 4.3.0` for standard headings, paragraphs, 
 
 HTML tables use `wp:html` regardless of decoration. Existing figure/table structure, classes, styles, captions, cell markup, and links are retained. Existing `wp:table` comments are removed, and an existing `wp:html` block is not wrapped twice. Lists and styled frames also use Custom HTML.
 
+When an existing WordPress HTML document is loaded, old `wp:list`, `wp:table`, and styled `wp:group` frames are migrated to Custom HTML. Other blocks are left intact. Malformed blocks and frames containing dynamic child blocks are left unchanged for review.
+
 The editable HTML table outline and cell styles are stored in `dictionaries/table_block_templates.json`. Row and cell data are generated safely by Python. The PyInstaller specification includes this UTF-8 dictionary in distributed builds. These styles apply only to newly generated tables; imported HTML tables keep their original markup and styles. The earlier `has-fixed-layout` output is no longer generated for row data.
 
 ### EXE build and bundled dictionaries
@@ -335,8 +337,11 @@ python .\main.py --gui
 
 Then choose:
 
-1. The source file to convert
-2. The destination HTML file to save
+1. Select one or more source files with Ctrl or Shift.
+2. Choose the destination file. Check "全てのファイルをこのフォルダに保存する" to save the remaining selected files in the same folder with their default names. Existing names receive a numeric suffix such as `_2` to avoid overwrites.
+3. After each conversion, choose "フォルダを開く", "次のファイルを変換する", or "終了". The next-file button advances through the selection; after the last file, it opens the file picker again.
+
+Without the checkbox, the save destination is requested for each file. Text and document inputs still open the editor; closing it advances to the next selected file.
 
 If no command-line paths are provided, GUI mode is opened automatically:
 
