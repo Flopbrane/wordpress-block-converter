@@ -245,7 +245,9 @@ Supported simple HTML input includes:
 - `<a>`
 - `<strong>`, `<b>`, `<em>`, `<i>`
 
-Tables generated from Markdown, JSON, separated values, and PRE-WP text use `wp:html` around a horizontally scrollable `div`, `figure`, and `table`. The table and each cell have inline CSS for width, borders, padding, and background colors. Markdown column alignment is applied as `text-align` on each cell. Inline formatting, links, empty cells, and HTML escaping are retained; short Markdown rows are padded with empty cells. A `.md` file containing only a table is treated as Markdown, so its separator row controls alignment.
+Tables generated from Markdown, JSON, separated values, and PRE-WP text use `wp:html` around a width-constrained `div`, `figure`, and `table`. The table and each cell have inline CSS for width, borders, padding, and background colors. Markdown column alignment is applied as `text-align` on each cell. Inline formatting, links, empty cells, and HTML escaping are retained; short Markdown rows are padded with empty cells. A `.md` file containing only a table is treated as Markdown, so its separator row controls alignment.
+
+Newly generated tables use content-based width and wrap cell text once they reach the article width; table horizontal scrolling is disabled. Header cells are bold and centered horizontally and vertically; body cells are left-aligned and vertically centered. Cell padding is 5px vertically and 10px horizontally. Explicit Markdown column alignment overrides the horizontal defaults. Imported HTML table styles are preserved.
 
 Markdown parsing uses `markdown-it-py 4.3.0` for standard headings, paragraphs, lists, tables, code fences, links, and inline formatting. wp-conv still handles `@@@` frames, `:::` layouts, spacers, table styling, anchors, and Gutenberg output. The syntax dictionaries remain available to the linter and to wp-conv-specific rules. For source execution, install `requirements.txt` into the Python environment; development tools in `requestments_dev.txt` include those runtime dependencies.
 

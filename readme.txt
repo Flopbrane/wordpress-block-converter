@@ -1,7 +1,8 @@
 wp-converter portable package
 =============================
 
-Generated Markdown/CSV/JSON tables use a scrollable Custom HTML table with inline cell styling. Imported HTML table styles are preserved.
+Generated Markdown/CSV/JSON tables use a width-constrained Custom HTML table with wrapping cells and inline styling. Imported HTML table styles are preserved.
+Generated tables size to their content. Headers are bold and centered, body cells are left-aligned; both are vertically centered with 5px vertical and 10px horizontal padding. Explicit column alignment takes precedence.
 Markdown syntax is parsed by bundled markdown-it-py; the EXE does not require a separate Python package installation.
 
 Purpose:

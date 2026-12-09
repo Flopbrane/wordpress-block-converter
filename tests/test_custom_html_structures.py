@@ -29,7 +29,7 @@ def test_markdown_table_keeps_alignments_formatting_links_and_empty_cell() -> No
     assert '<a href="https://example.com/">資料</a>' in save_file
     assert "<code>code</code>" in save_file
     assert '"></td>' in save_file
-    assert 'overflow-x:auto' in save_file
+    assert 'overflow-x:hidden' in save_file
     assert 'text-align:center;' in save_file
     assert 'text-align:right;' in save_file
     assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
@@ -45,7 +45,7 @@ def test_multiple_tables_and_existing_html_block_are_separate() -> None:
 
     assert save_file.count("<!-- wp:html -->") == 3
     assert save_file.count("<!-- /wp:html -->") == 3
-    assert save_file.count('<figure class="wp-block-table" style="margin:0;">') == 2
+    assert save_file.count('<figure class="wp-block-table" style="margin:0;width:auto;max-width:100%;">') == 2
     assert "<!-- wp:table" not in save_file
 
 

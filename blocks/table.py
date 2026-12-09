@@ -247,7 +247,7 @@ def _create_row_html(
                 tag=cell["tag"],
                 attributes=cell["attributes"],
                 style=templates["cell_style"][cell["tag"]]
-                + f"text-align:{cell.get('alignment') or 'left'};",
+                + f"text-align:{cell.get('alignment') or ('center' if cell['tag'] == 'th' else 'left')};",
                 content=content,
             )
         )
