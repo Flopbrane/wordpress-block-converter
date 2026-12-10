@@ -11,9 +11,14 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 DOCUMENT_EXTENSIONS = {".rtf", ".doc", ".docx"}
+LIBREOFFICE_DOWNLOAD_URL = "https://www.libreoffice.org/download/"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+
+
+class LibreOfficeNotFoundError(RuntimeError):
+    """古い .doc を読むための LibreOffice が見つからない場合のエラー。"""
 
 
 def convert_document_to_markdown(load_file_path: str | Path) -> str:
@@ -208,7 +213,11 @@ def convert_doc_to_markdown(load_file_path: str | Path) -> str:
                 executable = str(candidate)
                 break
     if executable is None:
-        raise RuntimeError(".doc の読み込みには LibreOffice が必要です。DOCX で保存し直すか、LibreOffice をインストールしてください。")
+        raise LibreOfficeNotFoundError(
+            ".doc の読み込みには LibreOffice が必要です。"
+            f"公式サイトから別途インストールしてください: {LIBREOFFICE_DOWNLOAD_URL} "
+            "または .docx として保存し直してください。"
+        )
     with tempfile.TemporaryDirectory(prefix="wpconv_doc_") as temporary_dir:
         profile = (Path(temporary_dir) / "profile").as_uri()
         try:

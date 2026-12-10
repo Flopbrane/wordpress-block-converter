@@ -8,12 +8,15 @@
 from __future__ import annotations
 
 import tkinter as tk
+import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import cast
 
 from converters.document_converter import (
     DOCUMENT_EXTENSIONS,
+    LIBREOFFICE_DOWNLOAD_URL,
+    LibreOfficeNotFoundError,
     convert_document_to_markdown,
 )
 from converters.markdown_converter import convert_markdown_to_gutenberg
@@ -30,6 +33,30 @@ from text_editor.markers import MARKDOWN_MARKERS, PREWP_MARKERS
 
 AnyLintIssue = LintIssue | WpHtmlLintIssue
 MARKDOWN_EDITOR_EXTENSIONS: set[str] = {".txt"} | MARKDOWN_EXTENSIONS | DOCUMENT_EXTENSIONS
+
+
+def offer_libreoffice_download(parent: tk.Misc | None) -> None:
+    """.doc を開くための公式ダウンロード先を案内します。"""
+    open_site = messagebox.askyesno(
+        "LibreOfficeが必要です",
+        "古い .doc ファイルを開くには、LibreOfficeを別途インストールしてください。\n\n"
+        f"公式サイト: {LIBREOFFICE_DOWNLOAD_URL}\n\n"
+        "インストール後に、もう一度 .doc ファイルを開いてください。\n"
+        "または、先に .docx 形式で保存し直してください。\n\n"
+        "公式サイトをブラウザーで開きますか？",
+        parent=parent,
+    )
+    if open_site:
+        try:
+            opened = webbrowser.open(LIBREOFFICE_DOWNLOAD_URL)
+        except (OSError, webbrowser.Error):
+            opened = False
+        if not opened:
+            messagebox.showwarning(
+                "公式サイトを開けませんでした",
+                f"ブラウザーで次のURLを開いてください。\n{LIBREOFFICE_DOWNLOAD_URL}",
+                parent=parent,
+            )
 
 
 def is_markdown_editor_path(load_file_path: str | Path | None) -> bool:
@@ -61,7 +88,7 @@ class TextEditorFrame(tk.Frame):
 
     def __init__(self, master: tk.Misc, load_file_path: str | Path | None = None) -> None:
         super().__init__(master)
-        self.current_file_path: Path | None = Path(load_file_path) if load_file_path else None
+        self.current_file_path: Path | None = None
         self._lint_tooltip: tk.Toplevel | None = None
         self._lint_tooltip_after_id: str | None = None
         self._lint_mode_var = tk.StringVar(value=NORMAL_MODE)
@@ -69,8 +96,8 @@ class TextEditorFrame(tk.Frame):
         self._create_widgets()
         self._create_menu()
         self._refresh_editor_mode()
-        if self.current_file_path:
-            self.open_file(self.current_file_path)
+        if load_file_path:
+            self.open_file(load_file_path)
 
     def _create_widgets(self) -> None:
         toolbar = tk.Frame(self)
@@ -161,6 +188,9 @@ class TextEditorFrame(tk.Frame):
                 raise ValueError("PDF 本文の読み込みは今回の対象外です。")
             load_file = (convert_document_to_markdown(path) if path.suffix.lower() in DOCUMENT_EXTENSIONS
                          else path.read_text(encoding="utf-8-sig"))
+        except LibreOfficeNotFoundError:
+            offer_libreoffice_download(self.winfo_toplevel())
+            return
         except (OSError, ValueError, RuntimeError, UnicodeError) as error:
             messagebox.showerror("読み込みエラー", str(error), parent=self.winfo_toplevel())
             return

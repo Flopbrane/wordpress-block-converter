@@ -7,6 +7,7 @@ Markdown syntax is parsed by bundled markdown-it-py; the EXE does not require a 
 
 Purpose:
 wp-converter converts plain text, Markdown, and HTML into WordPress Gutenberg-compatible HTML.
+Legacy .doc files require a separately installed LibreOffice. If it is missing, the editor offers the official download page. LibreOffice is not bundled.
 Existing WordPress list, table, and styled group frames are migrated to Custom HTML. Malformed blocks and frames with dynamic child blocks remain unchanged for review.
 In Markdown, fenced code inside an @@@INFO or other @@@ callout keeps its indentation
 and is emitted as escaped pre/code HTML. Close the fence before @@@END.

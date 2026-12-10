@@ -35,7 +35,7 @@ This tool is designed for users who prefer preparing stable WordPress block HTML
 | Separated values | `.csv`, `.ssv`, `.tsv`, `.psv`, `.pipesv` |
 | JSON             | `.json`                                   |
 
-RTF and DOCX files open in the editor as Markdown. Save the editable copy as `.md` before converting it to WordPress HTML; the original document is kept. Legacy `.doc` requires LibreOffice, or first resave it as DOCX. PDF input is deferred. Images and complex document layouts may not carry over, so review the Markdown before saving.
+RTF and DOCX files open in the editor as Markdown. Save the editable copy as `.md` before converting it to WordPress HTML; the original document is kept. Legacy `.doc` requires a separately installed LibreOffice. When it cannot be found, a dialog offers to open the official download page; users may instead resave the document as DOCX. LibreOffice is not bundled with wp-conv. PDF input is deferred. Images and complex document layouts may not carry over, so review the Markdown before saving.
 
 ## Editing Plain Text as Markdown
 

@@ -8,11 +8,16 @@ from unittest.mock import patch
 
 import pytest
 
-from converters.document_converter import convert_document_to_markdown
+from converters.document_converter import (
+    LIBREOFFICE_DOWNLOAD_URL,
+    LibreOfficeNotFoundError,
+    convert_document_to_markdown,
+)
 from main import convert_file
 from text_editor.editor_frame import (
     create_default_markdown_save_file_path,
     is_markdown_editor_path,
+    offer_libreoffice_download,
 )
 
 
@@ -71,8 +76,26 @@ def test_legacy_doc_without_converter_reports_next_step(tmp_path: Path) -> None:
     load_file_path.write_bytes(b"legacy")
     with patch("converters.document_converter.shutil.which", return_value=None), \
          patch("converters.document_converter.Path.is_file", return_value=False), \
-         pytest.raises(RuntimeError, match="LibreOffice"):
+         pytest.raises(LibreOfficeNotFoundError, match="libreoffice.org/download"):
         convert_document_to_markdown(load_file_path)
+
+
+def test_libreoffice_dialog_opens_official_site_only_when_selected() -> None:
+    with patch("text_editor.editor_frame.messagebox.askyesno", return_value=False), \
+         patch("text_editor.editor_frame.webbrowser.open") as open_site:
+        offer_libreoffice_download(None)
+        open_site.assert_not_called()
+
+    with patch("text_editor.editor_frame.messagebox.askyesno", return_value=True), \
+         patch("text_editor.editor_frame.webbrowser.open", return_value=True) as open_site:
+        offer_libreoffice_download(None)
+        open_site.assert_called_once_with(LIBREOFFICE_DOWNLOAD_URL)
+
+    with patch("text_editor.editor_frame.messagebox.askyesno", return_value=True), \
+         patch("text_editor.editor_frame.webbrowser.open", return_value=False), \
+         patch("text_editor.editor_frame.messagebox.showwarning") as warning:
+        offer_libreoffice_download(None)
+        warning.assert_called_once()
 
 
 def test_legacy_doc_uses_temporary_docx(tmp_path: Path) -> None:
