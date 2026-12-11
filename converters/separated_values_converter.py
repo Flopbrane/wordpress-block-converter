@@ -1,4 +1,5 @@
 """CSV/SSV/TSV/PSVをWordPress Gutenberg向けHTMLに変換するモジュールです。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -10,13 +11,8 @@ import csv
 import shlex
 from io import StringIO
 
+import dictionaries.separated_values_dict as separated_values_rules
 from blocks.table import create_table_block_from_rows
-from dictionaries.separated_values_dict import (
-    DEFAULT_DELIMITER_BY_EXTENSION,
-    SEPARATED_VALUES_EXTENSIONS,
-    SNIFF_DELIMITERS,
-    SPACE_DELIMITER,
-)
 
 
 def convert_separated_values_to_gutenberg(
@@ -24,7 +20,7 @@ def convert_separated_values_to_gutenberg(
     file_extension: str = ".csv",
 ) -> str:
     """区切り値ファイルをWordPress Gutenbergのtableブロックへ変換します。"""
-    if file_extension not in SEPARATED_VALUES_EXTENSIONS:
+    if file_extension not in separated_values_rules.SEPARATED_VALUES_EXTENSIONS:
         raise ValueError(f"対応していない区切り値ファイル形式です: {file_extension}")
 
     rows: list[list[str]] = _parse_separated_values(load_file, file_extension)
@@ -38,12 +34,14 @@ def convert_separated_values_to_gutenberg(
 
 
 def _parse_separated_values(load_file: str, file_extension: str) -> list[list[str]]:
-    normalized_load_file: str = load_file.replace("\r\n", "\n").replace("\r", "\n").strip()
+    normalized_load_file: str = (
+        load_file.replace("\r\n", "\n").replace("\r", "\n").strip()
+    )
     if not normalized_load_file:
         return []
 
     delimiter: str = _detect_delimiter(normalized_load_file, file_extension)
-    if delimiter == SPACE_DELIMITER:
+    if delimiter == separated_values_rules.SPACE_DELIMITER:
         return _parse_space_separated_values(normalized_load_file)
 
     reader = csv.reader(StringIO(normalized_load_file), delimiter=delimiter)
@@ -58,12 +56,16 @@ def _detect_delimiter(load_file: str, file_extension: str) -> str:
     sample = "\n".join(load_file.splitlines()[:10])
 
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=SNIFF_DELIMITERS)
+        dialect = csv.Sniffer().sniff(
+            sample, delimiters=separated_values_rules.SNIFF_DELIMITERS
+        )
         return dialect.delimiter
     except csv.Error:
         pass
 
-    return DEFAULT_DELIMITER_BY_EXTENSION.get(file_extension, ",")
+    return separated_values_rules.DEFAULT_DELIMITER_BY_EXTENSION.get(
+        file_extension, ","
+    )
 
 
 def _parse_space_separated_values(load_file: str) -> list[list[str]]:

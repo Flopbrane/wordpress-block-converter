@@ -1,4 +1,5 @@
 """Middle / High-Security向けの表示スタイル調整です。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -12,66 +13,27 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from dictionaries.hi_security_dict import (
-    HIGH_SECURITY_MODE,
-    MIDDLE_MODE,
-    NORMAL_MODE,
-    normalize_conversion_mode,
-)
+import dictionaries.hi_security_dict as hi_security_rules
+from dictionaries.hi_security_dict import normalize_conversion_mode
+from dictionaries.rule_loader import get_rule as _rule
+from dictionaries.rule_loader import render_template as _template
 
 CORRECT_DATA_FILE_NAME = "correct_data.json"
-DEFAULT_CODE_WRAP_IGNORE_WORDS: set[str] = {
-    "css",
-    "html",
-    "url",
-    "wordpress",
-    "python",
-    "px",
-}
-REWRITE_STYLE_MODES: set[str] = {MIDDLE_MODE, HIGH_SECURITY_MODE}
-HEADING_BLOCK_PATTERN: re.Pattern[str] = re.compile(
-    r"<!--\s*wp:heading\b[^>]*-->\s*"
-    r"<h([1-6])(\s[^>]*)?>(.*?)</h\1>\s*"
-    r"<!--\s*/wp:heading\s*-->",
-    re.IGNORECASE | re.DOTALL,
-)
-PARAGRAPH_BLOCK_PATTERN: re.Pattern[str] = re.compile(
-    r"(<!--\s*wp:paragraph\s*-->\s*)"
-    r"(<p\b[^>]*>)(.*?)(</p>)"
-    r"(\s*<!--\s*/wp:paragraph\s*-->)",
-    re.IGNORECASE | re.DOTALL,
-)
-PROTECTED_INLINE_HTML_PATTERN: re.Pattern[str] = re.compile(
-    r"(<code\b[^>]*>.*?</code>|<a\b[^>]*>.*?</a>|<[^>]+>)",
-    re.IGNORECASE | re.DOTALL,
-)
-ESCAPED_TAG_EXAMPLE_PATTERN: re.Pattern[str] = re.compile(
-    r"(&lt;/?[a-zA-Z!][^&]*?&gt;)",
-)
-ALPHABET_WORD_PATTERN: re.Pattern[str] = re.compile(
-    r"(?<![&/#])\b[A-Za-z][A-Za-z0-9_-]*\b",
-)
-TRAILING_BREAKS_PATTERN: re.Pattern[str] = re.compile(
-    r"((?:\s*<br\s*/?>\s*)+)$",
-    re.IGNORECASE,
-)
-JAPANESE_TEXT_PATTERN: re.Pattern[str] = re.compile(r"[ぁ-んァ-ヶ一-龠々ー]")
-LEADING_SPACE_PATTERN: re.Pattern[str] = re.compile(r"^[ \t　]+")
 
 
 def apply_rewrite_style(
     save_file: str,
-    mode: str = NORMAL_MODE,
+    mode: str = hi_security_rules.NORMAL_MODE,
     correct_data_path: str | Path | None = None,
 ) -> str:
     """modeに応じて、WordPressに貼りやすい表示スタイルへ整えます。"""
     normalized_mode: str = normalize_conversion_mode(mode)
-    if normalized_mode not in REWRITE_STYLE_MODES:
+    if normalized_mode not in _rule("rewrite_style", "REWRITE_STYLE_MODES"):
         return save_file
 
     code_wrap_ignore_words: set[str] = load_code_wrap_ignore_words(correct_data_path)
     save_file = _normalize_heading_blocks(save_file)
-    return PARAGRAPH_BLOCK_PATTERN.sub(
+    return _rule("rewrite_style", "PARAGRAPH_BLOCK_PATTERN").sub(
         lambda paragraph_match: _rewrite_paragraph_block(
             paragraph_match,
             code_wrap_ignore_words,
@@ -80,23 +42,28 @@ def apply_rewrite_style(
     )
 
 
-def load_code_wrap_ignore_words(correct_data_path: str | Path | None = None) -> set[str]:
+def load_code_wrap_ignore_words(
+    correct_data_path: str | Path | None = None,
+) -> set[str]:
     """correct_data.jsonからcode囲み除外ワードを読み込みます。"""
     load_path: Path | None = (
         Path(correct_data_path)
         if correct_data_path is not None
-        else _find_correct_data_path())
+        else _find_correct_data_path()
+    )
     if load_path is None or not load_path.exists():
-        return DEFAULT_CODE_WRAP_IGNORE_WORDS.copy()
+        return _rule("rewrite_style", "DEFAULT_CODE_WRAP_IGNORE_WORDS").copy()
 
     try:
-        correct_data: dict[str, Any] = json.loads(load_path.read_text(encoding="utf-8-sig"))
+        correct_data: dict[str, Any] = json.loads(
+            load_path.read_text(encoding="utf-8-sig")
+        )
     except (OSError, json.JSONDecodeError):
-        return DEFAULT_CODE_WRAP_IGNORE_WORDS.copy()
+        return _rule("rewrite_style", "DEFAULT_CODE_WRAP_IGNORE_WORDS").copy()
 
     ignore_words: set[str] = _extract_code_wrap_ignore_words(correct_data)
     if not ignore_words:
-        return DEFAULT_CODE_WRAP_IGNORE_WORDS.copy()
+        return _rule("rewrite_style", "DEFAULT_CODE_WRAP_IGNORE_WORDS").copy()
 
     return ignore_words
 
@@ -154,20 +121,27 @@ def _normalize_heading_blocks(save_file: str) -> str:
 
         return heading_match.group(0)
 
-    return HEADING_BLOCK_PATTERN.sub(replace_heading, save_file)
+    return _rule("rewrite_style", "HEADING_BLOCK_PATTERN").sub(
+        replace_heading, save_file
+    )
 
 
 def _create_heading_block(level: int, attrs: str, text: str) -> str:
-    anchor_match = re.search(r'\bid\s*=\s*["\']([^"\']+)["\']', attrs, re.IGNORECASE)
+    anchor_match = re.search(
+        _rule("rewrite_style", "create_heading_block_pattern_1"), attrs, re.IGNORECASE
+    )
     anchor = anchor_match.group(1) if anchor_match else None
     block_attrs: dict[str, int | str] = {"level": level}
     if anchor:
         block_attrs["anchor"] = anchor
     encoded_attrs = json.dumps(block_attrs, ensure_ascii=False, separators=(",", ":"))
-    return (
-        f'<!-- wp:heading {encoded_attrs} -->\n'
-        f"<h{level}{attrs}>{text}</h{level}>\n"
-        "<!-- /wp:heading -->"
+    return _template(
+        "rewrite_style",
+        "create_heading_block",
+        encoded_attrs=encoded_attrs,
+        level=level,
+        attrs=attrs,
+        text=text,
     )
 
 
@@ -199,15 +173,17 @@ def _rewrite_paragraph_body(body: str, code_wrap_ignore_words: set[str]) -> str:
 
 
 def _remove_leading_spaces(line: str) -> str:
-    return LEADING_SPACE_PATTERN.sub("", line)
+    return _rule("rewrite_style", "LEADING_SPACE_PATTERN").sub("", line)
 
 
 def _rewrite_paragraph_line(line: str, code_wrap_ignore_words: set[str]) -> str:
     trailing_break = ""
-    break_match: re.Match[str] | None = TRAILING_BREAKS_PATTERN.search(line)
+    break_match: re.Match[str] | None = _rule(
+        "rewrite_style", "TRAILING_BREAKS_PATTERN"
+    ).search(line)
     if break_match:
-        trailing_break: str = _select_line_break(line[:break_match.start()])
-        line = line[:break_match.start()]
+        trailing_break: str = _select_line_break(line[: break_match.start()])
+        line = line[: break_match.start()]
 
     rewritten_line: str = _rewrite_inline_code_scope(line)
     rewritten_line = _wrap_alphabet_text(rewritten_line, code_wrap_ignore_words)
@@ -221,20 +197,34 @@ def _rewrite_inline_code_scope(line: str) -> str:
         if escaped_end_index == -1:
             return code_match.group(0)
 
-        code_text: str | Any = code_body[:escaped_end_index + len("&gt;")]
-        description_text: str | Any = code_body[escaped_end_index + len("&gt;"):]
+        code_text: str | Any = code_body[: escaped_end_index + len("&gt;")]
+        description_text: str | Any = code_body[escaped_end_index + len("&gt;") :]
         if not description_text.strip() or "&lt;" in description_text:
             return code_match.group(0)
 
-        return f"<code>{code_text}</code>{description_text}"
+        return _template(
+            "rewrite_style",
+            "replace_code",
+            code_text=code_text,
+            description_text=description_text,
+        )
 
-    return re.sub(r"<code>(.*?)</code>", replace_code, line, flags=re.IGNORECASE | re.DOTALL)
+    return re.sub(
+        _rule("rewrite_style", "rewrite_inline_code_scope_pattern_1"),
+        replace_code,
+        line,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
 
 
 def _wrap_alphabet_text(line: str, code_wrap_ignore_words: set[str]) -> str:
-    parts: list[str | Any] = PROTECTED_INLINE_HTML_PATTERN.split(line)
+    parts: list[str | Any] = _rule(
+        "rewrite_style", "PROTECTED_INLINE_HTML_PATTERN"
+    ).split(line)
     return "".join(
-        part if PROTECTED_INLINE_HTML_PATTERN.fullmatch(part) else _wrap_text_part(
+        part
+        if _rule("rewrite_style", "PROTECTED_INLINE_HTML_PATTERN").fullmatch(part)
+        else _wrap_text_part(
             part,
             code_wrap_ignore_words,
         )
@@ -247,11 +237,15 @@ def _wrap_text_part(text: str, code_wrap_ignore_words: set[str]) -> str:
 
     def save_escaped_tag(tag_match: re.Match[str]) -> str:
         placeholder = f"\x00{len(placeholders)}\x00"
-        placeholders[placeholder] = f"<code>{tag_match.group(1)}</code>"
+        placeholders[placeholder] = _template(
+            "rewrite_style", "save_escaped_tag", value_1=tag_match.group(1)
+        )
         return placeholder
 
-    text = ESCAPED_TAG_EXAMPLE_PATTERN.sub(save_escaped_tag, text)
-    text = ALPHABET_WORD_PATTERN.sub(
+    text = _rule("rewrite_style", "ESCAPED_TAG_EXAMPLE_PATTERN").sub(
+        save_escaped_tag, text
+    )
+    text = _rule("rewrite_style", "ALPHABET_WORD_PATTERN").sub(
         lambda word_match: _wrap_alphabet_word(
             word_match,
             code_wrap_ignore_words,
@@ -265,25 +259,42 @@ def _wrap_text_part(text: str, code_wrap_ignore_words: set[str]) -> str:
     return text
 
 
-def _wrap_alphabet_word(word_match: re.Match[str], code_wrap_ignore_words: set[str]) -> str:
+def _wrap_alphabet_word(
+    word_match: re.Match[str], code_wrap_ignore_words: set[str]
+) -> str:
     word = word_match.group(0)
     if word.casefold() in code_wrap_ignore_words:
         return word
 
-    return f"<code>{word}</code>"
+    return _template("rewrite_style", "wrap_alphabet_word", word=word)
 
 
 def _select_line_break(line_without_break: str) -> str:
     tail_text = _text_after_last_code(line_without_break)
-    if JAPANESE_TEXT_PATTERN.search(tail_text):
-        return "<br><br>"
+    if _rule("rewrite_style", "JAPANESE_TEXT_PATTERN").search(tail_text):
+        return _template("rewrite_style", "select_line_break_2")
 
-    return "<br>"
+    return _template("rewrite_style", "select_line_break")
 
 
 def _text_after_last_code(line: str) -> str:
-    code_end_index = line.lower().rfind("</code>")
+    code_end_index = line.lower().rfind(
+        _template("rewrite_style", "text_after_last_code")
+    )
     if code_end_index == -1:
-        return re.sub(r"<[^>]+>", "", line)
+        return re.sub(
+            _rule("rewrite_style", "text_after_last_code_pattern_2"), "", line
+        )
 
-    return re.sub(r"<[^>]+>", "", line[code_end_index + len("</code>"):])
+    return re.sub(
+        _rule("rewrite_style", "text_after_last_code_pattern_1"),
+        "",
+        line[
+            code_end_index + len(_template("rewrite_style", "text_after_last_code_2")) :
+        ],
+    )
+
+
+def __getattr__(name: str) -> Any:
+    """JSONの変換辞書を読み込みます。"""
+    return _rule("rewrite_style", name)

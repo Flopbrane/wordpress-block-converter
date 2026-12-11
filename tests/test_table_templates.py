@@ -1,4 +1,5 @@
 """テーブル出力テンプレートと標準保存形のテストです。"""
+
 from __future__ import annotations
 
 import json
@@ -13,20 +14,37 @@ def test_standard_table_uses_custom_html_and_keeps_table_shape() -> None:
     """生成表は本文幅内で折り返すカスタムHTMLとセル装飾を持ちます。"""
     save_file = create_table_block_from_rows(["項目"], [["内容"]])
 
-    assert save_file.startswith('<!-- wp:html -->\n<div class="wp-converter-table-scroll"')
-    assert 'overflow-x:auto' not in save_file
-    assert 'style="display:inline-block;width:fit-content;max-width:100%;overflow-x:hidden;box-sizing:border-box;' in save_file
-    assert '<figure class="wp-block-table" style="margin:0;width:auto;max-width:100%;">' in save_file
-    assert '<table style="display:table;border-collapse:collapse;width:max-content;max-width:100%;min-width:0;table-layout:fixed;' in save_file
-    assert 'white-space:normal;overflow-wrap:anywhere;word-break:normal;' in save_file
+    assert save_file.startswith(
+        '<!-- wp:html -->\n<div class="wp-converter-table-scroll"'
+    )
+    assert "overflow-x:auto" not in save_file
+    assert (
+        'style="display:inline-block;width:fit-content;max-width:100%;overflow-x:hidden;box-sizing:border-box;'
+        in save_file
+    )
+    assert (
+        '<figure class="wp-block-table" style="margin:0;width:auto;max-width:100%;">'
+        in save_file
+    )
+    assert (
+        '<table style="display:table;border-collapse:collapse;width:max-content;max-width:100%;min-width:0;table-layout:fixed;'
+        in save_file
+    )
+    assert "white-space:normal;overflow-wrap:anywhere;word-break:normal;" in save_file
     assert '<thead><tr><th style="background-color:#eef8ff;' in save_file
     assert '<tbody><tr><td style="background-color:#ffffff;' in save_file
-    assert 'border:1px solid #cccccc;padding:5px 10px;font-weight:bold;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;text-align:center;">項目</th>' in save_file
-    assert 'padding:5px 10px;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;text-align:left;">内容</td>' in save_file
-    assert save_file.endswith('</table></figure></div>\n<!-- /wp:html -->')
-    assert 'has-fixed-layout' not in save_file
-    assert 'min-width:100%' not in save_file
-    assert '<strong>' not in save_file
+    assert (
+        'border:1px solid #cccccc;padding:5px 10px;font-weight:bold;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;text-align:center;">項目</th>'
+        in save_file
+    )
+    assert (
+        'padding:5px 10px;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;text-align:left;">内容</td>'
+        in save_file
+    )
+    assert save_file.endswith("</table></figure></div>\n<!-- /wp:html -->")
+    assert "has-fixed-layout" not in save_file
+    assert "min-width:100%" not in save_file
+    assert "<strong>" not in save_file
     assert lint_wp_html(save_file) == []
 
 
@@ -59,9 +77,9 @@ def test_table_template_json_has_required_output_sections() -> None:
     load_file = table_templates.load_table_templates()
 
     assert "wordpress_core_version" not in load_file
-    assert 'overflow-x:hidden' in load_file["standard_table"]["container_open"]
-    assert 'border-collapse:collapse' in load_file["standard_table"]["table_open"]
-    assert 'background-color:' in load_file["standard_table"]["cell_style"]["td"]
+    assert "overflow-x:hidden" in load_file["standard_table"]["container_open"]
+    assert "border-collapse:collapse" in load_file["standard_table"]["table_open"]
+    assert "background-color:" in load_file["standard_table"]["cell_style"]["td"]
     assert load_file["custom_html"]["block_open"] == "<!-- wp:html -->"
 
 
@@ -84,14 +102,10 @@ def test_table_output_uses_editable_json_template(
     )
 
     monkeypatch.setattr(table_templates, "TABLE_TEMPLATE_PATH", load_file_path)
-    table_templates.load_table_templates.cache_clear()
-    try:
-        save_file = create_table_block_from_rows(["項目"], [["内容"]])
-    finally:
-        table_templates.load_table_templates.cache_clear()
+    save_file = create_table_block_from_rows(["項目"], [["内容"]])
 
     assert '<figure class="wp-block-table test-template">' in save_file
-    assert 'background-color:#fedcba;text-align:left;' in save_file
+    assert "background-color:#fedcba;text-align:left;" in save_file
 
 
 def test_pyinstaller_spec_packages_table_template_dictionary() -> None:

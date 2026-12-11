@@ -1,4 +1,5 @@
 """コードをWordPress Gutenberg向けHTMLに変換するモジュールです。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -9,15 +10,11 @@ from __future__ import annotations
 import re
 from html import escape
 from html.entities import html5
+from typing import Any
 
 from blocks.html_block import create_html_block
-
-HTML_ENTITY_PATTERN: re.Pattern[str] = re.compile(
-    r"&(?:#[0-9]+|#x[0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);"
-)
-ESCAPED_HTML_TAG_PATTERN: re.Pattern[str] = re.compile(
-    r"&lt;/?[A-Za-z][A-Za-z0-9:-]*(?:\s[^&<>]*)?&gt;"
-)
+from dictionaries.rule_loader import get_rule as _rule
+from dictionaries.rule_loader import render_template as _template
 
 
 def escape_html_text(text: str) -> str:
@@ -27,18 +24,18 @@ def escape_html_text(text: str) -> str:
 
 def escape_code_text(text: str) -> str:
     """コード表示用に、引用符は残してHTML特殊文字をエスケープします。"""
-    if not ESCAPED_HTML_TAG_PATTERN.search(text):
+    if not _rule("blocks.code", "ESCAPED_HTML_TAG_PATTERN").search(text):
         return escape(text, quote=False)
 
     parts: list[str] = []
     current_position = 0
 
-    for entity_match in HTML_ENTITY_PATTERN.finditer(text):
+    for entity_match in _rule("blocks.code", "HTML_ENTITY_PATTERN").finditer(text):
         entity_text = entity_match.group(0)
         if not _is_html_entity(entity_text):
             continue
 
-        parts.append(escape(text[current_position:entity_match.start()], quote=False))
+        parts.append(escape(text[current_position : entity_match.start()], quote=False))
         parts.append(entity_text)
         current_position = entity_match.end()
 
@@ -66,39 +63,34 @@ def _is_numeric_html_entity(entity_text: str) -> bool:
 def create_code_block(text: str) -> str:
     """コードをWordPress Gutenbergのcodeブロックに変換します。"""
     safe_text = escape_code_text(text)
-    return (
-        "<!-- wp:code -->\n"
-        f'<pre class="wp-block-code"><code>{safe_text}</code></pre>\n'
-        "<!-- /wp:code -->"
-    )
+    return _template("blocks.code", "create_code_block", safe_text=safe_text)
 
 
 def create_framed_code_html(text: str, language: str = "") -> str:
     """コードの空白を守りながら、装飾したHTML枠を作ります。"""
     safe_text = escape_code_text(text)
     language_class = (
-        f' class="language-{escape(language, quote=True)}"'
-        if re.fullmatch(r"[A-Za-z][A-Za-z0-9_+.#-]*", language)
+        _template(
+            "blocks.code",
+            "create_framed_code_html_2",
+            value_1=escape(language, quote=True),
+        )
+        if re.fullmatch(
+            _rule("blocks.code", "create_framed_code_html_pattern_1"), language
+        )
         else ""
     )
-    frame_style = (
-        "background-color:#f2f2f2;border:1px solid #999999;border-radius:8px;"
-        "padding:16px;margin:1.5em 0;max-width:100%;box-sizing:border-box;"
-    )
-    pre_style = (
-        "margin:0;overflow-x:auto;white-space:pre;font-family:monospace;"
-        "font-size:18px;font-weight:700;line-height:1.7;color:#222222;"
-        "background:transparent;border:0;padding:0;"
-    )
-    code_style = (
-        "font-family:inherit;font-size:inherit;font-weight:inherit;"
-        "line-height:inherit;white-space:inherit;color:inherit;background:transparent;padding:0;"
-    )
-    return (
-        f'<div style="{frame_style}">\n'
-        f'<pre style="{pre_style}"><code{language_class} style="{code_style}">'
-        f"{safe_text}</code></pre>\n"
-        "</div>"
+    frame_style = _template("blocks.code", "create_framed_code_html_frame_style")
+    pre_style = _template("blocks.code", "create_framed_code_html_pre_style")
+    code_style = _template("blocks.code", "create_framed_code_html_code_style")
+    return _template(
+        "blocks.code",
+        "create_framed_code_html",
+        frame_style=frame_style,
+        pre_style=pre_style,
+        language_class=language_class,
+        code_style=code_style,
+        safe_text=safe_text,
     )
 
 
@@ -110,12 +102,12 @@ def create_framed_code_block(text: str, language: str = "") -> str:
 def create_emphasis_code_block(text: str) -> str:
     """強調コードをstyle付きpre/codeのHTMLブロックに変換します。"""
     safe_text = escape_code_text(text.strip())
-    style = (
-        "display:inline-block;border:1px solid #999;padding:16px;"
-        "border-radius:8px;background-color:#f9f9f9;"
+    style = _template("blocks.code", "create_emphasis_code_block_style")
+    return _template(
+        "blocks.code", "create_emphasis_code_block", style=style, safe_text=safe_text
     )
-    return (
-        "<!-- wp:html -->\n"
-        f'<pre class="wp-block-code" style="{style}"><code>{safe_text}</code></pre>\n'
-        "<!-- /wp:html -->"
-    )
+
+
+def __getattr__(name: str) -> Any:
+    """JSONの変換辞書を読み込みます。"""
+    return _rule("blocks.code", name)

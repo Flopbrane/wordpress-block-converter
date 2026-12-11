@@ -1,4 +1,5 @@
 """LP向けレイアウトをWordPress Gutenberg向けHTMLに変換するモジュールです。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -12,6 +13,7 @@ from html import escape
 from blocks.heading import create_heading_block
 from blocks.image import create_image_block
 from blocks.paragraph import create_paragraph_block
+from dictionaries.rule_loader import render_template as _template
 
 
 def create_media_text_block(
@@ -37,30 +39,29 @@ def create_media_text_block(
     content_blocks = []
 
     if title.strip():
-        content_blocks.append(create_heading_block(title, 2, convert_inline_code=convert_inline_code))
+        content_blocks.append(
+            create_heading_block(title, 2, convert_inline_code=convert_inline_code)
+        )
     if text.strip():
-        content_blocks.append(create_paragraph_block(text, convert_inline_code=convert_inline_code))
+        content_blocks.append(
+            create_paragraph_block(text, convert_inline_code=convert_inline_code)
+        )
 
     content_html = "\n\n".join(content_blocks)
-    return (
-        f"<!-- wp:media-text {attribute_text} -->\n"
-        '<div class="wp-block-media-text is-stacked-on-mobile">'
-        '<figure class="wp-block-media-text__media">'
-        f'<img src="{safe_image}" alt="{safe_alt}"/>'
-        "</figure>"
-        '<div class="wp-block-media-text__content">\n'
-        f"{content_html}\n"
-        "</div></div>\n"
-        "<!-- /wp:media-text -->"
+    return _template(
+        "blocks.layout",
+        "create_media_text_block",
+        attribute_text=attribute_text,
+        safe_image=safe_image,
+        safe_alt=safe_alt,
+        content_html=content_html,
     )
 
 
 def create_image_columns_block(images: list[dict[str, str]], gap: str = "24px") -> str:
     """複数画像をWordPressのcolumnsブロックに変換します。"""
     clean_images = [
-        image_data
-        for image_data in images
-        if image_data.get("image", "").strip()
+        image_data for image_data in images if image_data.get("image", "").strip()
     ]
     if not clean_images:
         return ""
@@ -71,19 +72,23 @@ def create_image_columns_block(images: list[dict[str, str]], gap: str = "24px") 
 
     for image_data in clean_images:
         column_blocks.append(
-            "<!-- wp:column -->\n"
-            '<div class="wp-block-column">\n'
-            f"{create_image_block(image_data.get('image', ''), image_data.get('alt', ''))}\n"
-            "</div>\n"
-            "<!-- /wp:column -->"
+            _template(
+                "blocks.layout",
+                "create_image_columns_block_2",
+                value_1=create_image_block(
+                    image_data.get("image", ""), image_data.get("alt", "")
+                ),
+            )
         )
 
     return (
-        f"<!-- wp:columns {attribute_text} -->\n"
-        '<div class="wp-block-columns">\n'
+        _template(
+            "blocks.layout",
+            "create_image_columns_block_3",
+            attribute_text=attribute_text,
+        )
         + "\n\n".join(column_blocks)
-        + "\n</div>\n"
-        "<!-- /wp:columns -->"
+        + _template("blocks.layout", "create_image_columns_block")
     )
 
 
@@ -109,12 +114,14 @@ def create_float_image_block(
     }
     attribute_text = json.dumps(attributes, ensure_ascii=False, separators=(",", ":"))
 
-    return (
-        f"<!-- wp:image {attribute_text} -->\n"
-        f'<figure class="wp-block-image align{safe_align}">'
-        f'<img src="{safe_image}" alt="{safe_alt}" width="{safe_width}"/>'
-        "</figure>\n"
-        "<!-- /wp:image -->"
+    return _template(
+        "blocks.layout",
+        "create_float_image_block",
+        attribute_text=attribute_text,
+        safe_align=safe_align,
+        safe_image=safe_image,
+        safe_alt=safe_alt,
+        safe_width=safe_width,
     )
 
 
@@ -128,20 +135,23 @@ def create_cta_block(
     """CTAを見出し、段落、ボタンブロックに変換します。"""
     blocks = []
     if title.strip():
-        blocks.append(create_heading_block(title, 2, convert_inline_code=convert_inline_code))
+        blocks.append(
+            create_heading_block(title, 2, convert_inline_code=convert_inline_code)
+        )
     if text.strip():
-        blocks.append(create_paragraph_block(text, convert_inline_code=convert_inline_code))
+        blocks.append(
+            create_paragraph_block(text, convert_inline_code=convert_inline_code)
+        )
     if button.strip() and url.strip():
         safe_url = escape(url.strip(), quote=True)
         safe_button = escape(button.strip())
         blocks.append(
-            "<!-- wp:buttons -->\n"
-            '<div class="wp-block-buttons">'
-            "<!-- wp:button -->"
-            f'<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="{safe_url}">{safe_button}</a></div>'
-            "<!-- /wp:button -->"
-            "</div>\n"
-            "<!-- /wp:buttons -->"
+            _template(
+                "blocks.layout",
+                "create_cta_block",
+                safe_url=safe_url,
+                safe_button=safe_button,
+            )
         )
 
     return "\n\n".join(blocks)
@@ -183,19 +193,19 @@ def create_card_columns_block(
                 )
             )
         column_blocks.append(
-            "<!-- wp:column -->\n"
-            '<div class="wp-block-column">\n'
+            _template("blocks.layout", "create_card_columns_block_4")
             + "\n\n".join(card_blocks)
-            + "\n</div>\n"
-            "<!-- /wp:column -->"
+            + _template("blocks.layout", "create_card_columns_block_3")
         )
 
     return (
-        f"<!-- wp:columns {attribute_text} -->\n"
-        '<div class="wp-block-columns">\n'
+        _template(
+            "blocks.layout",
+            "create_card_columns_block_2",
+            attribute_text=attribute_text,
+        )
         + "\n\n".join(column_blocks)
-        + "\n</div>\n"
-        "<!-- /wp:columns -->"
+        + _template("blocks.layout", "create_card_columns_block")
     )
 
 

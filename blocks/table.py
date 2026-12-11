@@ -1,58 +1,30 @@
 """HTML表をWordPress Gutenberg向けHTMLに変換するモジュールです。"""
+
 from __future__ import annotations
 
 import re
 from html import escape
+from typing import Any
 
 from blocks.inline import format_inline_text
+from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.table_templates import load_table_templates
-
-ROW_PATTERN: re.Pattern[str] = re.compile(
-    r"<tr\b[^>]*>(.*?)</tr>", re.IGNORECASE | re.DOTALL
-)
-CELL_PATTERN: re.Pattern[str] = re.compile(
-    r"<(td|th)\b([^>]*)>(.*?)</\1>", re.IGNORECASE | re.DOTALL
-)
-SECTION_PATTERN_TEMPLATE = r"<{tag}\b[^>]*>(.*?)</{tag}>"
-TABLE_CONTENT_PATTERN: re.Pattern[str] = re.compile(
-    r"<table\b[^>]*>(.*?)</table>", re.IGNORECASE | re.DOTALL
-)
-FIGCAPTION_PATTERN: re.Pattern[str] = re.compile(
-    r"<figcaption\b[^>]*>(.*?)</figcaption>", re.IGNORECASE | re.DOTALL
-)
-START_TAG_PATTERN: re.Pattern[str] = re.compile(
-    r"<([a-zA-Z][a-zA-Z0-9:-]*)\b([^>]*)>", re.IGNORECASE | re.DOTALL
-)
-ATTRIBUTE_PATTERN: re.Pattern[str] = re.compile(
-    r'([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(["\'])(.*?)\2',
-    re.DOTALL,
-)
-WORDPRESS_TABLE_COMMENT_PATTERN: re.Pattern[str] = re.compile(
-    r"<!--\s*/?\s*wp:table(?:\s+\{.*?\})?\s*-->",
-    re.IGNORECASE | re.DOTALL,
-)
-
-STRUCTURAL_TAGS = {
-    "figure",
-    "table",
-    "thead",
-    "tbody",
-    "tfoot",
-    "tr",
-    "th",
-    "td",
-    "figcaption",
-}
-SAFE_INLINE_TAGS = {"a", "b", "br", "code", "em", "i", "span", "strong", "sub", "sup"}
-CELL_ATTRIBUTE_ORDER = ("class", "data-align", "scope", "colspan", "rowspan")
 
 
 def create_table_block(table_html: str) -> str:
     """HTML表の構造と属性を保持してCustom HTMLブロックへ変換します。"""
-    if re.fullmatch(r"<!--\s*wp:html\s*-->.*<!--\s*/wp:html\s*-->", table_html.strip(), re.IGNORECASE | re.DOTALL):
+    if re.fullmatch(
+        _rule("blocks.table", "create_table_block_pattern_1"),
+        table_html.strip(),
+        re.IGNORECASE | re.DOTALL,
+    ):
         return table_html.strip()
     clean_table_html = _strip_wordpress_table_comments(table_html).strip()
-    if not re.search(r"<figure\b", clean_table_html, re.IGNORECASE):
+    if not re.search(
+        _rule("blocks.table", "create_table_block_pattern_2"),
+        clean_table_html,
+        re.IGNORECASE,
+    ):
         figure_open = load_table_templates()["standard_table"]["figure_open"]
         figure_close = load_table_templates()["standard_table"]["figure_close"]
         clean_table_html = f"{figure_open}{clean_table_html}{figure_close}"
@@ -179,15 +151,19 @@ def _extract_html_table_data(
         "body": [],
         "foot": [],
     }
-    table_match = TABLE_CONTENT_PATTERN.search(table_html)
+    table_match = _rule("blocks.table", "TABLE_CONTENT_PATTERN").search(table_html)
     if table_match is None:
         return sections, ""
 
     table_content = table_match.group(1)
     found_explicit_section = False
-    for section_name, html_tag in (("head", "thead"), ("body", "tbody"), ("foot", "tfoot")):
+    for section_name, html_tag in (
+        ("head", "thead"),
+        ("body", "tbody"),
+        ("foot", "tfoot"),
+    ):
         section_pattern = re.compile(
-            SECTION_PATTERN_TEMPLATE.format(tag=html_tag),
+            _rule("blocks.table", "SECTION_PATTERN_TEMPLATE").format(tag=html_tag),
             re.IGNORECASE | re.DOTALL,
         )
         for section_match in section_pattern.finditer(table_content):
@@ -202,16 +178,18 @@ def _extract_html_table_data(
         else:
             sections["body"] = rows
 
-    caption_match = FIGCAPTION_PATTERN.search(table_html)
+    caption_match = _rule("blocks.table", "FIGCAPTION_PATTERN").search(table_html)
     caption = caption_match.group(1).strip() if caption_match else ""
     return sections, caption
 
 
 def _extract_rows(table_content: str) -> list[list[dict[str, str]]]:
     rows: list[list[dict[str, str]]] = []
-    for row_match in ROW_PATTERN.finditer(table_content):
+    for row_match in _rule("blocks.table", "ROW_PATTERN").finditer(table_content):
         cells: list[dict[str, str]] = []
-        for cell_match in CELL_PATTERN.finditer(row_match.group(1)):
+        for cell_match in _rule("blocks.table", "CELL_PATTERN").finditer(
+            row_match.group(1)
+        ):
             tag = cell_match.group(1).lower()
             cells.append(
                 {
@@ -255,24 +233,36 @@ def _create_row_html(
 
 
 def _requires_custom_html(table_html: str) -> bool:
-    if re.search(r"\bstyle\s*=", table_html, re.IGNORECASE):
+    if re.search(
+        _rule("blocks.table", "requires_custom_html_pattern_1"),
+        table_html,
+        re.IGNORECASE,
+    ):
         return True
-    if re.search(r"<caption\b", table_html, re.IGNORECASE):
+    if re.search(
+        _rule("blocks.table", "requires_custom_html_pattern_2"),
+        table_html,
+        re.IGNORECASE,
+    ):
         return True
     if not _table_structure_is_supported(table_html):
         return True
 
-    for tag_match in START_TAG_PATTERN.finditer(table_html):
+    for tag_match in _rule("blocks.table", "START_TAG_PATTERN").finditer(table_html):
         tag = tag_match.group(1).lower()
         raw_attributes = tag_match.group(2)
         attributes = _extract_attributes(raw_attributes)
         if _has_unparsed_attributes(raw_attributes, attributes):
             return True
-        if tag not in STRUCTURAL_TAGS and tag not in SAFE_INLINE_TAGS:
+        if tag not in _rule("blocks.table", "STRUCTURAL_TAGS") and tag not in _rule(
+            "blocks.table", "SAFE_INLINE_TAGS"
+        ):
             return True
         if tag == "figure" and not _is_allowed_class_only(attributes, "wp-block-table"):
             return True
-        if tag == "table" and not _is_allowed_class_only(attributes, "has-fixed-layout"):
+        if tag == "table" and not _is_allowed_class_only(
+            attributes, "has-fixed-layout"
+        ):
             return True
         if tag in {"thead", "tbody", "tfoot", "tr"} and attributes:
             return True
@@ -282,20 +272,24 @@ def _requires_custom_html(table_html: str) -> bool:
             attributes, "wp-element-caption"
         ):
             return True
-        if tag in SAFE_INLINE_TAGS and not _inline_attributes_are_supported(tag, attributes):
+        if tag in _rule(
+            "blocks.table", "SAFE_INLINE_TAGS"
+        ) and not _inline_attributes_are_supported(tag, attributes):
             return True
     return False
 
 
 def _table_structure_is_supported(table_html: str) -> bool:
-    table_matches = list(TABLE_CONTENT_PATTERN.finditer(table_html))
+    table_matches = list(
+        _rule("blocks.table", "TABLE_CONTENT_PATTERN").finditer(table_html)
+    )
     if len(table_matches) != 1:
         return False
 
     table_content = table_matches[0].group(1)
     section_patterns = [
         re.compile(
-            SECTION_PATTERN_TEMPLATE.format(tag=tag),
+            _rule("blocks.table", "SECTION_PATTERN_TEMPLATE").format(tag=tag),
             re.IGNORECASE | re.DOTALL,
         )
         for tag in ("thead", "tbody", "tfoot")
@@ -305,7 +299,10 @@ def _table_structure_is_supported(table_html: str) -> bool:
         for section_pattern in section_patterns
         for match in section_pattern.finditer(table_content)
     ]
-    if any(len(section_pattern.findall(table_content)) > 1 for section_pattern in section_patterns):
+    if any(
+        len(section_pattern.findall(table_content)) > 1
+        for section_pattern in section_patterns
+    ):
         return False
 
     if section_matches:
@@ -319,10 +316,14 @@ def _table_structure_is_supported(table_html: str) -> bool:
     elif not _rows_cover_content(table_content):
         return False
 
-    remaining_outer_html = TABLE_CONTENT_PATTERN.sub("", table_html, count=1)
-    remaining_outer_html = FIGCAPTION_PATTERN.sub("", remaining_outer_html, count=1)
+    remaining_outer_html = _rule("blocks.table", "TABLE_CONTENT_PATTERN").sub(
+        "", table_html, count=1
+    )
+    remaining_outer_html = _rule("blocks.table", "FIGCAPTION_PATTERN").sub(
+        "", remaining_outer_html, count=1
+    )
     remaining_outer_html = re.sub(
-        r"</?figure\b[^>]*>",
+        _rule("blocks.table", "table_structure_is_supported_pattern_1"),
         "",
         remaining_outer_html,
         flags=re.IGNORECASE | re.DOTALL,
@@ -331,12 +332,17 @@ def _table_structure_is_supported(table_html: str) -> bool:
 
 
 def _rows_cover_content(section_html: str) -> bool:
-    row_matches = list(ROW_PATTERN.finditer(section_html))
-    if not row_matches or ROW_PATTERN.sub("", section_html).strip():
+    row_matches = list(_rule("blocks.table", "ROW_PATTERN").finditer(section_html))
+    if (
+        not row_matches
+        or _rule("blocks.table", "ROW_PATTERN").sub("", section_html).strip()
+    ):
         return False
     return all(
-        bool(CELL_PATTERN.search(row_match.group(1)))
-        and not CELL_PATTERN.sub("", row_match.group(1)).strip()
+        bool(_rule("blocks.table", "CELL_PATTERN").search(row_match.group(1)))
+        and not _rule("blocks.table", "CELL_PATTERN")
+        .sub("", row_match.group(1))
+        .strip()
         for row_match in row_matches
     )
 
@@ -344,7 +350,7 @@ def _rows_cover_content(section_html: str) -> bool:
 def _extract_attributes(raw_attributes: str) -> dict[str, str]:
     return {
         match.group(1).lower(): match.group(3)
-        for match in ATTRIBUTE_PATTERN.finditer(raw_attributes)
+        for match in _rule("blocks.table", "ATTRIBUTE_PATTERN").finditer(raw_attributes)
     }
 
 
@@ -352,9 +358,9 @@ def _has_unparsed_attributes(
     raw_attributes: str,
     attributes: dict[str, str],
 ) -> bool:
-    consumed = ATTRIBUTE_PATTERN.sub("", raw_attributes)
+    consumed = _rule("blocks.table", "ATTRIBUTE_PATTERN").sub("", raw_attributes)
     return bool(consumed.strip(" \t\r\n/")) or len(attributes) != len(
-        ATTRIBUTE_PATTERN.findall(raw_attributes)
+        _rule("blocks.table", "ATTRIBUTE_PATTERN").findall(raw_attributes)
     )
 
 
@@ -402,10 +408,15 @@ def _normalize_cell_attributes(tag: str, raw_attributes: str) -> str:
         return ""
     return "".join(
         f' {name}="{escape(attributes[name], quote=True)}"'
-        for name in CELL_ATTRIBUTE_ORDER
+        for name in _rule("blocks.table", "CELL_ATTRIBUTE_ORDER")
         if name in attributes
     )
 
 
 def _strip_wordpress_table_comments(table_html: str) -> str:
-    return WORDPRESS_TABLE_COMMENT_PATTERN.sub("", table_html)
+    return _rule("blocks.table", "WORDPRESS_TABLE_COMMENT_PATTERN").sub("", table_html)
+
+
+def __getattr__(name: str) -> Any:
+    """JSONの変換辞書を読み込みます。"""
+    return _rule("blocks.table", name)

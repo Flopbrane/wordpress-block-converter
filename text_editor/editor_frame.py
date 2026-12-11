@@ -13,17 +13,17 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import cast
 
+import converters.document_converter as document_converter_rules
+import dictionaries.hi_security_dict as hi_security_rules
+import dictionaries.markdown_dict as markdown_rules
+import dictionaries.wp_txt_dict as wp_txt_rules
 from converters.document_converter import (
-    DOCUMENT_EXTENSIONS,
     LIBREOFFICE_DOWNLOAD_URL,
     LibreOfficeNotFoundError,
     convert_document_to_markdown,
 )
 from converters.markdown_converter import convert_markdown_to_gutenberg
 from converters.wp_txt_converter import convert_wp_txt_to_gutenberg
-from dictionaries.hi_security_dict import DISPLAY_CONVERSION_MODES, NORMAL_MODE
-from dictionaries.markdown_dict import MARKDOWN_EXTENSIONS
-from dictionaries.wp_txt_dict import WP_TXT_EXTENSIONS
 from lint import LintIssue as WpHtmlLintIssue
 from lint import lint_css, lint_wp_html
 from text_editor.linter import LintIssue, format_lint_issues, has_errors, lint_prewp_txt
@@ -32,7 +32,7 @@ from text_editor.marker_menu import MarkerMenu
 from text_editor.markers import MARKDOWN_MARKERS, PREWP_MARKERS
 
 AnyLintIssue = LintIssue | WpHtmlLintIssue
-MARKDOWN_EDITOR_EXTENSIONS: set[str] = {".txt"} | MARKDOWN_EXTENSIONS | DOCUMENT_EXTENSIONS
+MARKDOWN_EDITOR_EXTENSIONS: set[str] = {".txt"} | markdown_rules.MARKDOWN_EXTENSIONS | document_converter_rules.DOCUMENT_EXTENSIONS
 
 
 def offer_libreoffice_download(parent: tk.Misc | None) -> None:
@@ -91,7 +91,7 @@ class TextEditorFrame(tk.Frame):
         self.current_file_path: Path | None = None
         self._lint_tooltip: tk.Toplevel | None = None
         self._lint_tooltip_after_id: str | None = None
-        self._lint_mode_var = tk.StringVar(value=NORMAL_MODE)
+        self._lint_mode_var = tk.StringVar(value=hi_security_rules.NORMAL_MODE)
         self.pack(fill="both", expand=True)
         self._create_widgets()
         self._create_menu()
@@ -108,7 +108,7 @@ class TextEditorFrame(tk.Frame):
             pady=4,
         )
         tk.Label(toolbar, text="チェックモード").pack(side="left", padx=(6, 2))
-        tk.OptionMenu(toolbar, self._lint_mode_var, *DISPLAY_CONVERSION_MODES).pack(
+        tk.OptionMenu(toolbar, self._lint_mode_var, *hi_security_rules.DISPLAY_CONVERSION_MODES).pack(
             side="left",
             padx=(0, 8),
             pady=4,
@@ -186,7 +186,7 @@ class TextEditorFrame(tk.Frame):
         try:
             if path.suffix.lower() == ".pdf":
                 raise ValueError("PDF 本文の読み込みは今回の対象外です。")
-            load_file = (convert_document_to_markdown(path) if path.suffix.lower() in DOCUMENT_EXTENSIONS
+            load_file = (convert_document_to_markdown(path) if path.suffix.lower() in document_converter_rules.DOCUMENT_EXTENSIONS
                          else path.read_text(encoding="utf-8-sig"))
         except LibreOfficeNotFoundError:
             offer_libreoffice_download(self.winfo_toplevel())
@@ -199,13 +199,13 @@ class TextEditorFrame(tk.Frame):
         self.text_area.insert("1.0", load_file)
         self._clear_lint_marks()
         self._refresh_editor_mode()
-        if path.suffix.lower() in DOCUMENT_EXTENSIONS:
+        if path.suffix.lower() in document_converter_rules.DOCUMENT_EXTENSIONS:
             self.editor_mode_label.configure(text="編集形式: Markdown（文書から抽出・要確認）")
         self.winfo_toplevel().title(f"text_editor - {self.current_file_path}")
 
     def save(self) -> bool:
         """現在のファイルへ保存します。"""
-        if self.current_file_path is None or self.current_file_path.suffix.lower() in ({".txt"} | DOCUMENT_EXTENSIONS):
+        if self.current_file_path is None or self.current_file_path.suffix.lower() in ({".txt"} | document_converter_rules.DOCUMENT_EXTENSIONS):
             return self.save_as_markdown()
         return self._save_to_path(self.current_file_path)
 
@@ -245,7 +245,7 @@ class TextEditorFrame(tk.Frame):
         if not save_file_path:
             return False
         save_path = Path(save_file_path)
-        if save_path.suffix.lower() not in MARKDOWN_EXTENSIONS:
+        if save_path.suffix.lower() not in markdown_rules.MARKDOWN_EXTENSIONS:
             save_path = save_path.with_suffix(".md")
         return self._save_to_path(save_path, show_completion=show_completion)
 
@@ -398,7 +398,7 @@ class TextEditorFrame(tk.Frame):
             self.marker_menu.set_markers(MARKDOWN_MARKERS)
             self.editor_mode_label.configure(text="編集形式: Markdown")
             return
-        if self.current_file_path and self.current_file_path.suffix.lower() in WP_TXT_EXTENSIONS:
+        if self.current_file_path and self.current_file_path.suffix.lower() in wp_txt_rules.WP_TXT_EXTENSIONS:
             self.marker_menu.set_markers(PREWP_MARKERS)
             self.editor_mode_label.configure(text="編集形式: PRE-WP（互換）")
             return

@@ -1,24 +1,22 @@
 """@@@ マーカーの種類別変換と構文チェック。"""
+
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
 
+import converters.markdown_role_markers as markdown_role_markers_rules
 from converters.markdown_converter import convert_markdown_to_gutenberg
-from converters.markdown_role_markers import (
-    ROLE_STYLES,
-    RoleMarkerError,
-    expand_role_markers,
-)
+from converters.markdown_role_markers import RoleMarkerError, expand_role_markers
 from lint import lint_wp_html
 from main import convert_file
 from text_editor.markdown_linter import lint_markdown
 
 
-@pytest.mark.parametrize("role", list(ROLE_STYLES))
+@pytest.mark.parametrize("role", list(markdown_role_markers_rules.ROLE_STYLES))
 def test_each_role_uses_its_own_colors_and_html_block(role: str) -> None:
-    color, background, font_size = ROLE_STYLES[role]
+    color, background, font_size = markdown_role_markers_rules.ROLE_STYLES[role]
     save_file = convert_markdown_to_gutenberg(
         f"前の文章\n\n@@@{role}\n注意 **重要** と [資料](https://example.com)\n@@@END\n\n後の文章"
     )
@@ -26,11 +24,17 @@ def test_each_role_uses_its_own_colors_and_html_block(role: str) -> None:
     assert save_file.count("<!-- wp:html -->") == 1
     assert save_file.count('<div style="display:inline-block;') == 1
     assert f"color:{color};background-color:{background};" in save_file
-    assert f"font-size:{font_size};" in save_file if font_size else "font-size:" not in save_file
-    assert '<strong>重要</strong>' in save_file
+    assert (
+        f"font-size:{font_size};" in save_file
+        if font_size
+        else "font-size:" not in save_file
+    )
+    assert "<strong>重要</strong>" in save_file
     assert 'href="https://example.com"' in save_file
     assert "@@@" not in save_file
     assert "<!-- wp:paragraph -->" in save_file
+    frame = save_file.split("<!-- wp:html -->", 1)[1].split("<!-- /wp:html -->", 1)[0]
+    assert "<p>" not in frame and "wp:paragraph" not in frame
     assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
 
 
@@ -38,7 +42,7 @@ def test_spacer_and_toc_use_existing_blocks() -> None:
     save_file = convert_markdown_to_gutenberg(
         "# 記事\n\n@@@TOC\n\n@@@\n\n## 章 {#section}\n\n本文"
     )
-    assert '[wpconv-toc]' not in save_file
+    assert "[wpconv-toc]" not in save_file
     assert 'href="#section"' in save_file
     assert '<!-- wp:spacer {"height":"25px"} -->' in save_file
     assert "@@@" not in save_file
@@ -87,18 +91,64 @@ def test_invalid_marker_pair_reports_line(load_file: str, line_number: int) -> N
     with pytest.raises(RoleMarkerError) as error:
         expand_role_markers(load_file)
     assert error.value.line_number == line_number
-    assert any(issue.level == "error" and issue.line == line_number for issue in lint_markdown(load_file))
+    assert any(
+        issue.level == "error" and issue.line == line_number
+        for issue in lint_markdown(load_file)
+    )
 
 
-def test_role_body_is_escaped_and_paragraphs_are_separate() -> None:
+def test_role_body_is_escaped_and_blank_line_becomes_breaks() -> None:
     save_file = convert_markdown_to_gutenberg("@@@BOX\n<unsafe>\n\n次の段落\n@@@END")
     assert "<unsafe>" not in save_file
     assert "&lt;unsafe&gt;" in save_file
-    assert "<p>次の段落</p>" in save_file
-    assert "</p>\n<p>" in save_file
+    assert "次の段落" in save_file
+    assert "\n<br><br>\n" in save_file
+    assert "<p>" not in save_file
 
 
-@pytest.mark.parametrize("role", list(ROLE_STYLES))
+@pytest.mark.parametrize("role", list(markdown_role_markers_rules.ROLE_STYLES))
+def test_callout_lines_have_no_paragraph_tags(role: str) -> None:
+    save_file = convert_markdown_to_gutenberg(
+        f"before\n@@@{role}\na\nb\nc\n\nd\n\n\ne\n@@@END\nafter"
+    )
+    frame = save_file.split("<!-- wp:html -->", 1)[1].split("<!-- /wp:html -->", 1)[0]
+    assert "a<br>b<br>c\n<br><br>\nd\n<br><br><br>\ne" in frame
+    assert "<p" not in frame and "wp:paragraph" not in frame
+    assert save_file.count("<!-- wp:paragraph -->") == 2
+    assert "<p>before</p>" in save_file and "<p>after</p>" in save_file
+
+
+def test_callout_indent_transitions_keep_line_and_blank_line_breaks() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        "@@@INFO\nstart\n  indented\n\nend\n@@@END"
+    )
+    assert "start\n<br>\n<span style=" in save_file
+    assert "indented</span>\n<br><br>\nend" in save_file
+    assert "<p" not in save_file
+
+
+def test_callout_code_boundaries_do_not_add_text_breaks() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        "@@@INFO\nstart\n\n```text\n  code\n```\n\nend\n@@@END"
+    )
+    assert "start\n<div style=" in save_file
+    assert "  code</code></pre>\n</div>\nend" in save_file
+    assert "<br>" not in save_file
+    assert "<p>" not in save_file and "<p " not in save_file
+
+
+def test_callout_separator_and_remaining_text_are_separate_blocks() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        "before\n\n---\n\n@@@BOX\ninside\n@@@END\n\n***\n\nafter"
+    )
+    assert save_file.count("<!-- wp:separator -->") == 2
+    assert save_file.count("<!-- wp:html -->") == 1
+    assert save_file.count("<!-- wp:paragraph -->") == 2
+    assert "<p>inside</p>" not in save_file
+    assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
+
+
+@pytest.mark.parametrize("role", list(markdown_role_markers_rules.ROLE_STYLES))
 def test_role_can_mix_paragraphs_and_fenced_code(role: str) -> None:
     load_file = (
         f"@@@{role}\n説明 **重要**\n\n```sql\nSELECT\n  ID\n"
@@ -109,16 +159,21 @@ def test_role_can_mix_paragraphs_and_fenced_code(role: str) -> None:
     assert lint_markdown(load_file) == []
     assert save_file.count("<!-- wp:html -->") == 1
     assert "<!-- wp:code -->" not in save_file
-    assert "<p>説明 <strong>重要</strong></p>" in save_file
+    assert "説明 <strong>重要</strong>" in save_file
     assert '<div style="background-color:#f2f2f2;' in save_file
     assert 'class="language-sql" style=' in save_file
-    assert '>SELECT\n  ID\n    post_title\n\tFROM wp_posts;\n\n-- コメント</code>' in save_file
-    assert "<p>結論</p>" in save_file
+    assert (
+        ">SELECT\n  ID\n    post_title\n\tFROM wp_posts;\n\n-- コメント</code>"
+        in save_file
+    )
+    assert "結論" in save_file
     assert "white-space:pre" in save_file and "overflow-x:auto" in save_file
 
 
 def test_standalone_sql_fence_uses_framed_html_and_keeps_code() -> None:
-    load_file = "```sql\nSELECT\t\t-- comment\n    ID, <tag> & value\nFROM wp_posts;\n```"
+    load_file = (
+        "```sql\nSELECT\t\t-- comment\n    ID, <tag> & value\nFROM wp_posts;\n```"
+    )
 
     save_file = convert_markdown_to_gutenberg(load_file)
 
@@ -128,11 +183,16 @@ def test_standalone_sql_fence_uses_framed_html_and_keeps_code() -> None:
     assert "font-size:18px;font-weight:700;line-height:1.7" in save_file
     assert "overflow-x:auto;white-space:pre" in save_file
     assert 'class="language-sql" style=' in save_file
-    assert "SELECT\t\t-- comment\n    ID, &lt;tag&gt; &amp; value\nFROM wp_posts;</code>" in save_file
+    assert (
+        "SELECT\t\t-- comment\n    ID, &lt;tag&gt; &amp; value\nFROM wp_posts;</code>"
+        in save_file
+    )
     assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
 
 
-@pytest.mark.parametrize("language", ["python", "javascript", "typescript", "html", "css"])
+@pytest.mark.parametrize(
+    "language", ["python", "javascript", "typescript", "html", "css"]
+)
 def test_role_code_preserves_literals_and_escapes_html(language: str) -> None:
     code = "# hash\n__name__ = '<tag> & value'\n@@@END\n---\n/* */ //\n&lt;b&gt;"
     load_file = f"@@@INFO\n```{language}\n{code}\n```\n@@@END"
@@ -153,7 +213,7 @@ def test_role_accepts_multiple_fences_and_plain_sql_as_paragraph() -> None:
     )
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert "<p>SELECT -- comment</p>" in save_file
+    assert "SELECT -- comment" in save_file
     assert save_file.count("<pre ") == 2
     assert "  ID</code>" in save_file
     assert "\tprint('ok')</code>" in save_file
@@ -189,12 +249,16 @@ def test_role_code_can_contain_layout_delimiter_as_text() -> None:
 
 
 def test_role_supports_tilde_fence_and_plain_sql_without_fence() -> None:
-    fenced = convert_markdown_to_gutenberg("@@@INFO\n~~~sql\n\tSELECT\n  ID\n~~~\n@@@END")
-    plain = "@@@INFO\n\nSELECT -- コメント\n\n    ID, -- 記事番号\n\nFROM wp_posts;\n@@@END"
+    fenced = convert_markdown_to_gutenberg(
+        "@@@INFO\n~~~sql\n\tSELECT\n  ID\n~~~\n@@@END"
+    )
+    plain = (
+        "@@@INFO\n\nSELECT -- コメント\n\n    ID, -- 記事番号\n\nFROM wp_posts;\n@@@END"
+    )
     assert 'class="language-sql" style=' in fenced
-    assert '>\tSELECT\n  ID</code>' in fenced
+    assert ">\tSELECT\n  ID</code>" in fenced
     assert lint_markdown(plain) == []
-    assert "<p>SELECT -- コメント</p>" in convert_markdown_to_gutenberg(plain)
+    assert "SELECT -- コメント" in convert_markdown_to_gutenberg(plain)
 
 
 @pytest.mark.parametrize(
@@ -206,7 +270,9 @@ def test_role_supports_tilde_fence_and_plain_sql_without_fence() -> None:
         ("@@@INFO\n本文\n@@@WARNING\n@@@END", 3, "別のマーカー"),
     ],
 )
-def test_role_code_errors_have_line_and_repair_hint(load_file: str, line_number: int, fragment: str) -> None:
+def test_role_code_errors_have_line_and_repair_hint(
+    load_file: str, line_number: int, fragment: str
+) -> None:
     with pytest.raises(RoleMarkerError) as error:
         convert_markdown_to_gutenberg(load_file)
     assert error.value.line_number == line_number
@@ -223,15 +289,18 @@ def test_failed_role_parse_does_not_affect_next_conversion() -> None:
         convert_markdown_to_gutenberg("@@@INFO\n```sql\nSELECT\n@@@END")
     save_file = convert_markdown_to_gutenberg("@@@INFO\n```sql\nSELECT\n```\n@@@END")
     assert 'class="language-sql" style=' in save_file
-    assert '>SELECT</code>' in save_file
+    assert ">SELECT</code>" in save_file
 
 
 def test_deleting_both_fence_markers_leaves_valid_plain_text() -> None:
     load_file = "@@@INFO\nSELECT\n    ID\n@@@END"
     assert lint_markdown(load_file) == []
     save_file = convert_markdown_to_gutenberg(load_file)
-    assert "<p>SELECT</p>" in save_file
-    assert 'display:inline-block;padding-left:4ch;white-space:pre-wrap;">ID</span>' in save_file
+    assert "SELECT" in save_file
+    assert (
+        'display:inline-block;padding-left:4ch;white-space:pre-wrap;">ID</span>'
+        in save_file
+    )
 
 
 def test_unfenced_info_groups_indented_sql_from_report() -> None:
@@ -253,8 +322,8 @@ def test_unfenced_info_groups_indented_sql_from_report() -> None:
         "post_title,\t-- 記事タイトル<br><br>"
         "post_date\t-- 投稿日時</span>"
     ) in save_file
-    assert "<p>SELECT\t\t\t-- 今回の命令文</p>" in save_file
-    assert "<p>FROM wp_posts;\t-- 読み取り対象のテーブル</p>" in save_file
+    assert "SELECT\t\t\t-- 今回の命令文" in save_file
+    assert "FROM wp_posts;\t-- 読み取り対象のテーブル" in save_file
     assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
 
 
@@ -269,7 +338,7 @@ def test_unfenced_indent_groups_by_width_and_keeps_inline_markup() -> None:
     )
     save_file = convert_markdown_to_gutenberg(load_file)
 
-    assert "<p>前文</p>" in save_file and "<p>後文</p>" in save_file
+    assert "前文" in save_file and "後文" in save_file
     assert save_file.count("padding-left:2ch") == 1
     assert save_file.count("padding-left:4ch") == 1
     assert 'href="https://example.com"' in save_file
@@ -288,7 +357,9 @@ def test_remaining_closing_fence_after_edit_reports_that_line() -> None:
     assert "コードフェンスが閉じられていません" in str(error.value)
 
 
-def test_markdown_file_with_role_code_has_valid_wordpress_structure(tmp_path: Path) -> None:
+def test_markdown_file_with_role_code_has_valid_wordpress_structure(
+    tmp_path: Path,
+) -> None:
     load_file_path = tmp_path / "regex_pad_draft.md"
     save_file_path = tmp_path / "regex_pad_draft.wp_html"
     load_file_path.write_text(
@@ -311,14 +382,16 @@ def test_role_code_does_not_change_unrelated_markdown() -> None:
     assert "<!-- wp:heading" in save_file
     assert "<ul" in save_file and "<table" in save_file
     assert '<div style="background-color:#f2f2f2;' in save_file
-    assert '>  outside</code></pre>' in save_file
+    assert ">  outside</code></pre>" in save_file
     assert "<!-- wp:spacer" in save_file
 
 
 def test_markdown_file_conversion_expands_markers(tmp_path: Path) -> None:
     load_file_path = tmp_path / "article.md"
     save_file_path = tmp_path / "article.wp_html"
-    load_file_path.write_text("@@@CAUTION\n公式情報を確認\n@@@END\n\n@@@", encoding="utf-8")
+    load_file_path.write_text(
+        "@@@CAUTION\n公式情報を確認\n@@@END\n\n@@@", encoding="utf-8"
+    )
 
     convert_file(load_file_path, save_file_path)
 

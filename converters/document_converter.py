@@ -1,4 +1,5 @@
 """Word/RTF 文書を編集用 Markdown に取り出します。"""
+
 from __future__ import annotations
 
 import codecs
@@ -8,9 +9,12 @@ import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
+from typing import Any
 from xml.etree import ElementTree as ET
 
-DOCUMENT_EXTENSIONS = {".rtf", ".doc", ".docx"}
+from dictionaries.rule_loader import get_rule as _rule
+from dictionaries.rule_loader import render_template as _template
+
 LIBREOFFICE_DOWNLOAD_URL = "https://www.libreoffice.org/download/"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -42,13 +46,19 @@ def _docx_text(element: ET.Element, links: dict[str, str]) -> str:
             target = links.get(child.get(f"{R}id", ""), "")
             if not target and child.get(f"{W}anchor"):
                 target = f"#{child.get(f'{W}anchor')}"
-            chunks.append(f"[{label}]({target})" if target and label else label)
+            chunks.append(
+                _template(
+                    "markdown_source", "link", label=label, url=target, title_part=""
+                )
+                if target and label
+                else label
+            )
         elif child.tag == f"{W}t":
             chunks.append(child.text or "")
         elif child.tag == f"{W}tab":
-            chunks.append("\t")
+            chunks.append(_template("markdown_source", "tab"))
         elif child.tag in {f"{W}br", f"{W}cr"}:
-            chunks.append("  \n")
+            chunks.append(_template("markdown_source", "hardbreak"))
         else:
             chunks.append(_docx_text(child, links))
     return "".join(chunks)
@@ -60,11 +70,19 @@ def _docx_paragraph(element: ET.Element, links: dict[str, str]) -> str:
         return ""
     style = element.find(f"{W}pPr/{W}pStyle")
     name = style.get(f"{W}val", "") if style is not None else ""
-    heading = re.fullmatch(r"(?i:heading)([1-6])", name)
+    heading = re.fullmatch(
+        _rule("converters.document_converter", "docx_paragraph_pattern_1"), name
+    )
     if heading:
-        return f"{'#' * int(heading.group(1))} {value}"
+        return _template(
+            "markdown_source",
+            "heading",
+            marks=_rule("dictionaries.markdown_dict", "MARKDOWN_HEADING_MARK")
+            * int(heading.group(1)),
+            text=value,
+        )
     if element.find(f"{W}pPr/{W}numPr") is not None:
-        return f"- {value}"
+        return _template("markdown_source", "list_item", text=value)
     return value
 
 
@@ -79,7 +97,10 @@ def convert_docx_to_markdown(load_file_path: str | Path) -> str:
                 rel_xml = ET.Element("relationships")
     except (OSError, zipfile.BadZipFile, KeyError, ET.ParseError) as error:
         raise ValueError(f"DOCX を読み取れません: {load_file_path}") from error
-    links = {item.get("Id", ""): item.get("Target", "") for item in rel_xml.findall(f"{REL}Relationship")}
+    links = {
+        item.get("Id", ""): item.get("Target", "")
+        for item in rel_xml.findall(f"{REL}Relationship")
+    }
     body = body_xml.find(f"{W}body")
     if body is None:
         raise ValueError(f"DOCX に本文がありません: {load_file_path}")
@@ -94,14 +115,40 @@ def convert_docx_to_markdown(load_file_path: str | Path) -> str:
             for row in child.findall(f"{W}tr"):
                 cells = []
                 for cell in row.findall(f"{W}tc"):
-                    value = " ".join(filter(None, (_docx_text(p, links).strip() for p in cell.findall(f"{W}p"))))
+                    value = " ".join(
+                        filter(
+                            None,
+                            (
+                                _docx_text(p, links).strip()
+                                for p in cell.findall(f"{W}p")
+                            ),
+                        )
+                    )
                     cells.append(value.replace("|", r"\|"))
                 if cells:
                     rows.append(cells)
             if rows:
                 width = max(map(len, rows))
-                table = ["| " + " | ".join(row + [""] * (width - len(row))) + " |" for row in rows]
-                table.insert(1, "| " + " | ".join(["---"] * width) + " |")
+                separator = _template("markdown_source", "table_cell_separator")
+                table = [
+                    _template(
+                        "markdown_source",
+                        "table_row",
+                        cells=separator.join(row + [""] * (width - len(row))),
+                    )
+                    for row in rows
+                ]
+                table.insert(
+                    1,
+                    _template(
+                        "markdown_source",
+                        "table_row",
+                        cells=separator.join(
+                            [_template("markdown_source", "table_separator_cell")]
+                            * width
+                        ),
+                    ),
+                )
                 parts.append("\n".join(table))
     result = "\n\n".join(parts).strip()
     if not result:
@@ -115,14 +162,26 @@ def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
     if not data.lstrip().startswith(b"{\\rtf"):
         raise ValueError(f"RTF 形式ではありません: {load_file_path}")
     source = data.decode("latin-1")
-    match = re.search(r"\\ansicpg(\d+)", source)
+    match = re.search(
+        _rule("converters.document_converter", "convert_rtf_to_markdown_pattern_1"),
+        source,
+    )
     encoding = f"cp{match.group(1)}" if match else "cp1252"
     try:
         codecs.lookup(encoding)
     except LookupError as error:
         raise ValueError(f"RTF の文字コードに対応していません: {encoding}") from error
     stack = [(False, 1)]
-    ignored = {"fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer"}
+    ignored = {
+        "fonttbl",
+        "colortbl",
+        "stylesheet",
+        "info",
+        "pict",
+        "object",
+        "header",
+        "footer",
+    }
     output: list[str] = []
     pending = bytearray()
     skip = 0
@@ -154,12 +213,18 @@ def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
                 if skip:
                     skip -= 1
                 elif not stack[-1][0]:
-                    pending.append(int(source[pos + 2:pos + 4], 16))
+                    pending.append(int(source[pos + 2 : pos + 4], 16))
                 pos += 4
                 continue
             flush()
             if next_char.isalpha():
-                command_match = re.match(r"\\([A-Za-z]+)(-?\d+)? ?", source[pos:])
+                command_match = re.match(
+                    _rule(
+                        "converters.document_converter",
+                        "convert_rtf_to_markdown_pattern_3",
+                    ),
+                    source[pos:],
+                )
                 assert command_match is not None
                 command, number = command_match.group(1), command_match.group(2)
                 if command in ignored:
@@ -169,7 +234,11 @@ def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
                 elif command == "u" and number:
                     if not stack[-1][0]:
                         codepoint = int(number) % 65536
-                        output.append(chr(codepoint) if not 0xD800 <= codepoint <= 0xDFFF else "\uFFFD")
+                        output.append(
+                            chr(codepoint)
+                            if not 0xD800 <= codepoint <= 0xDFFF
+                            else "\ufffd"
+                        )
                     skip = stack[-1][1]
                 elif not stack[-1][0]:
                     if command in {"par", "line"}:
@@ -195,7 +264,11 @@ def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
     flush()
     if len(stack) != 1:
         raise ValueError(f"RTF のグループが閉じていません: {load_file_path}")
-    result = re.sub(r"\n{3,}", "\n\n", "".join(output)).strip()
+    result = re.sub(
+        _rule("converters.document_converter", "convert_rtf_to_markdown_pattern_2"),
+        "\n\n",
+        "".join(output),
+    ).strip()
     if not result:
         raise ValueError(f"RTF から本文を取り出せませんでした: {load_file_path}")
     return result + "\n"
@@ -222,17 +295,36 @@ def convert_doc_to_markdown(load_file_path: str | Path) -> str:
         profile = (Path(temporary_dir) / "profile").as_uri()
         try:
             result = subprocess.run(
-                [executable, f"-env:UserInstallation={profile}", "--headless", "--convert-to", "docx", "--outdir", temporary_dir, str(Path(load_file_path).resolve())],
-                capture_output=True, text=True, timeout=120, check=False,
+                [
+                    executable,
+                    f"-env:UserInstallation={profile}",
+                    "--headless",
+                    "--convert-to",
+                    "docx",
+                    "--outdir",
+                    temporary_dir,
+                    str(Path(load_file_path).resolve()),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             raise ValueError(f".doc の変換に失敗しました: {load_file_path}") from error
         converted = Path(temporary_dir) / f"{Path(load_file_path).stem}.docx"
         if result.returncode != 0 or not converted.is_file():
-            raise ValueError(f".doc を DOCX に変換できませんでした: {result.stderr.strip() or result.stdout.strip()}")
+            raise ValueError(
+                f".doc を DOCX に変換できませんでした: {result.stderr.strip() or result.stdout.strip()}"
+            )
         return convert_docx_to_markdown(converted)
 
 
 def convert_pdf_to_gutenberg(load_file_path: str | Path) -> str:
     """PDF は構造の確認が必要なため今回は扱いません。"""
     raise NotImplementedError("PDF 変換は今回の対象外です。")
+
+
+def __getattr__(name: str) -> Any:
+    """JSONの変換辞書を読み込みます。"""
+    return _rule("converters.document_converter", name)

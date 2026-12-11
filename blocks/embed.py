@@ -1,4 +1,5 @@
 """外部URLをWordPress Gutenberg向けHTMLに変換するモジュールです。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -8,6 +9,8 @@ from __future__ import annotations
 
 import json
 from html import escape
+
+from dictionaries.rule_loader import render_template as _template
 
 
 def create_embed_block(
@@ -40,12 +43,10 @@ def create_embed_block(
     attribute_text = json.dumps(attributes, ensure_ascii=False, separators=(",", ":"))
     class_text = " ".join(class_names)
 
-    return (
-        f"<!-- wp:embed {attribute_text} -->\n"
-        f'<figure class="{class_text}">\n'
-        '<div class="wp-block-embed__wrapper">\n'
-        f"{safe_url}\n"
-        "</div>\n"
-        "</figure>\n"
-        "<!-- /wp:embed -->"
+    return _template(
+        "blocks.embed",
+        "create_embed_block",
+        attribute_text=attribute_text,
+        class_text=class_text,
+        safe_url=safe_url,
     )

@@ -1,0 +1,2595 @@
+{
+  "dictionaries.hi_security_dict": {
+    "NORMAL_MODE": "normal",
+    "MIDDLE_MODE": "middle",
+    "HIGH_SECURITY_MODE": "high-security",
+    "HI_SECURITY_MODE": "hi-security",
+    "OFFICE_MODE": "office",
+    "SAFE_CONVERSION_MODES": {
+      "$type": "tuple",
+      "items": [
+        {
+          "$ref": "dictionaries.hi_security_dict.MIDDLE_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.HIGH_SECURITY_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.HI_SECURITY_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.OFFICE_MODE"
+        }
+      ]
+    },
+    "CONVERSION_MODES": {
+      "$type": "tuple",
+      "items": [
+        {
+          "$ref": "dictionaries.hi_security_dict.NORMAL_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.MIDDLE_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.HIGH_SECURITY_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.HI_SECURITY_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.OFFICE_MODE"
+        }
+      ]
+    },
+    "DISPLAY_CONVERSION_MODES": {
+      "$type": "tuple",
+      "items": [
+        {
+          "$ref": "dictionaries.hi_security_dict.NORMAL_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.MIDDLE_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.HIGH_SECURITY_MODE"
+        }
+      ]
+    },
+    "MODE_ALIASES": {
+      "$type": "mapping",
+      "items": [
+        [
+          {
+            "$ref": "dictionaries.hi_security_dict.HI_SECURITY_MODE"
+          },
+          {
+            "$ref": "dictionaries.hi_security_dict.HIGH_SECURITY_MODE"
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.hi_security_dict.OFFICE_MODE"
+          },
+          {
+            "$ref": "dictionaries.hi_security_dict.MIDDLE_MODE"
+          }
+        ]
+      ]
+    },
+    "TEXT_TAGS": {
+      "$type": "tuple",
+      "items": [
+        "p",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "strong",
+        "em",
+        "br",
+        "hr"
+      ]
+    },
+    "LIST_TAGS": {
+      "$type": "tuple",
+      "items": [
+        "ul",
+        "ol",
+        "li"
+      ]
+    },
+    "MEDIA_TAGS": {
+      "$type": "tuple",
+      "items": [
+        "a",
+        "img"
+      ]
+    },
+    "TABLE_TAGS": {
+      "$type": "tuple",
+      "items": [
+        "figure",
+        "table",
+        "thead",
+        "tbody",
+        "tr",
+        "th",
+        "td"
+      ]
+    },
+    "CODE_TAGS": {
+      "$type": "tuple",
+      "items": [
+        "pre",
+        "code"
+      ]
+    },
+    "ALLOWED_TAGS": {
+      "$type": "union",
+      "items": [
+        {
+          "$ref": "dictionaries.hi_security_dict.TEXT_TAGS"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.LIST_TAGS"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.MEDIA_TAGS"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.TABLE_TAGS"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.CODE_TAGS"
+        }
+      ]
+    },
+    "BLOCKED_TAGS": {
+      "$type": "set",
+      "items": [
+        "script",
+        "iframe",
+        "style",
+        "object",
+        "embed",
+        "form",
+        "input",
+        "button",
+        "textarea",
+        "select"
+      ]
+    },
+    "DROP_CONTENT_TAGS": {
+      "$type": "set",
+      "items": [
+        "script",
+        "iframe",
+        "style",
+        "object",
+        "embed",
+        "textarea",
+        "select"
+      ]
+    },
+    "BLOCKED_ATTRIBUTES": {
+      "$type": "set",
+      "items": [
+        "onclick",
+        "onload",
+        "onerror",
+        "onmouseover",
+        "style"
+      ]
+    },
+    "ALLOWED_ATTRIBUTES_BY_TAG": {
+      "a": {
+        "$type": "set",
+        "items": [
+          "href",
+          "target",
+          "rel",
+          "title",
+          "id",
+          "class"
+        ]
+      },
+      "img": {
+        "$type": "set",
+        "items": [
+          "src",
+          "alt",
+          "title",
+          "id",
+          "class"
+        ]
+      },
+      "h2": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "h3": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "h4": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "h5": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "p": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "ul": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "ol": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "li": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "hr": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "table": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "figure": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "thead": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "tbody": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "tr": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "th": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "td": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "pre": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      },
+      "code": {
+        "$type": "set",
+        "items": [
+          "id",
+          "class"
+        ]
+      }
+    },
+    "ALLOWED_HREF_PREFIXES": {
+      "$type": "tuple",
+      "items": [
+        "https://",
+        "mailto:",
+        "tel:",
+        "/",
+        "#"
+      ]
+    },
+    "ALLOWED_SRC_PREFIXES": {
+      "$type": "tuple",
+      "items": [
+        "https://",
+        "/"
+      ]
+    },
+    "BLOCKED_URL_PREFIXES": {
+      "$type": "tuple",
+      "items": [
+        "javascript:",
+        "data:",
+        "vbscript:",
+        "http://"
+      ]
+    },
+    "EMBED_BLOCK_PATTERN_TEXT": "<!--\\s*wp:embed\\b[^>]*-->\\s*<figure\\b[^>]*>\\s*<div\\b[^>]*>\\s*(https?://[^\\s<]+)\\s*</div>\\s*</figure>\\s*<!--\\s*/wp:embed\\s*-->",
+    "SHORT_CODE_MAX_LINES": 6,
+    "CODE_BLOCK_PATTERN_TEXT": "(?:<!--\\s*wp:code\\b[^>]*-->\\s*)?<pre\\b[^>]*>\\s*<code\\b[^>]*>(.*?)</code>\\s*</pre>\\s*(?:<!--\\s*/wp:code\\s*-->)?",
+    "PARAGRAPH_SEPARATOR_PATTERN_TEXT": "(?:<!--\\s*wp:paragraph\\s*-->\\s*)?<p\\b[^>]*>\\s*(?:-{3,}|\\*{3,}|_{3,})\\s*</p>\\s*(?:<!--\\s*/wp:paragraph\\s*-->)?"
+  },
+  "dictionaries.html_dict": {
+    "HTML_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".html",
+        ".htm",
+        ".wp_html"
+      ]
+    },
+    "HTML_SOURCE_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".html",
+        ".htm"
+      ]
+    },
+    "HTML_FORMAT_NAME": "html",
+    "WORDPRESS_CORE_BLOCKS": {
+      "paragraph": "core/paragraph",
+      "heading": "core/heading",
+      "list": "core/list",
+      "list_item": "core/list-item",
+      "quote": "core/quote",
+      "code": "core/code",
+      "preformatted": "core/preformatted",
+      "verse": "core/verse",
+      "table": "core/table",
+      "html": "core/html",
+      "image": "core/image",
+      "gallery": "core/gallery",
+      "video": "core/video",
+      "audio": "core/audio",
+      "file": "core/file",
+      "separator": "core/separator",
+      "spacer": "core/spacer",
+      "group": "core/group",
+      "columns": "core/columns",
+      "column": "core/column",
+      "buttons": "core/buttons",
+      "button": "core/button",
+      "more": "core/more",
+      "nextpage": "core/nextpage",
+      "shortcode": "core/shortcode",
+      "embed": "core/embed"
+    },
+    "NON_NORMAL_UNSTABLE_CORE_BLOCKS": {
+      "html": {
+        "message": "core/html はmiddle / high-security modeでは無効化・除去・表示崩れの可能性があります。",
+        "hint": "通常の段落、見出し、表、画像などのGutenberg標準ブロックへ置き換えてください。"
+      },
+      "embed": {
+        "message": "core/embed は事業所WPや高セキュリティ環境で表示されないことがあります。",
+        "hint": "YouTube、SNS、地図などの外部埋め込みは、通常リンクまたは説明文付きリンクへ置き換えてください。"
+      },
+      "shortcode": {
+        "message": "core/shortcode はプラグイン依存のため、事業所WPでは実行されないことがあります。",
+        "hint": "ショートコード前提の表示ではなく、本文・リンク・画像などの標準ブロックで代替してください。"
+      },
+      "video": {
+        "message": "core/video は動画ファイルやプレイヤーが制限され、表示が不安定になることがあります。",
+        "hint": "動画はリンク化し、必要ならサムネイル画像と説明文を併記してください。"
+      },
+      "audio": {
+        "message": "core/audio は音声プレイヤーが制限され、表示されないことがあります。",
+        "hint": "音声ファイルへの通常リンクやダウンロード案内へ置き換えてください。"
+      },
+      "file": {
+        "message": "core/file はダウンロードボタンや埋め込み表示が制限されることがあります。",
+        "hint": "ファイルURLへの通常リンクと、ファイル種別・容量などの説明を併記してください。"
+      },
+      "gallery": {
+        "message": "core/gallery はCSSやライトボックス依存で、画像の並びが崩れることがあります。",
+        "hint": "重要な画像は単独の core/image と説明文に分けると安定します。"
+      },
+      "media-text": {
+        "message": "core/media-text はレスポンシブ切替で表示順や幅が崩れることがあります。",
+        "hint": "画像ブロックと段落ブロックを分け、縦並びでも読める構成にしてください。"
+      },
+      "columns": {
+        "message": "core/columns はスマホ・事業所WPのCSSで列崩れや順序変更が起きることがあります。",
+        "hint": "重要な内容は単一カラムの見出し・段落・表へ分解してください。"
+      },
+      "column": {
+        "message": "core/column は親のcolumnsと同様に、幅や順序が不安定になることがあります。",
+        "hint": "非normalモードでは単一カラム構成を優先してください。"
+      },
+      "buttons": {
+        "message": "core/buttons はボタン装飾やクリック領域が制限されることがあります。",
+        "hint": "重要な導線は通常のテキストリンクも併記してください。"
+      },
+      "button": {
+        "message": "core/button はボタン装飾やクリック領域が制限されることがあります。",
+        "hint": "重要な導線は通常のテキストリンクも併記してください。"
+      },
+      "spacer": {
+        "message": "core/spacer はCSS制限で高さが詰まる、または余白が過剰になることがあります。",
+        "hint": "見た目調整だけの余白は避け、見出しや区切り線で構造を作ってください。"
+      }
+    },
+    "DISPLAY_UNSTABLE_CLASS_KEYWORDS": {
+      "hidden": "hidden系クラスはCSSで display:none になることがあります。",
+      "hide": "hide系クラスはCSSで非表示化されることがあります。",
+      "visually-hidden": "visually-hiddenは視覚的に隠すためのクラスです。",
+      "screen-reader": "screen-reader系クラスは画面上では見えない可能性があります。",
+      "sr-only": "sr-onlyは画面上では見えない可能性があります。",
+      "modal": "modal系UIはオーバーレイやJavaScript依存で表示が不安定になることがあります。",
+      "swiper": "swiper系UIはスライダーCSS/JS依存で、操作UIが非表示になることがあります。",
+      "sp": "sp/pc切替クラスは端末幅によって表示されないことがあります。",
+      "pc": "sp/pc切替クラスは端末幅によって表示されないことがあります。",
+      "blog-officelist": "blog-officelistは解析対象CSSで非表示候補として検出されています。",
+      "samearea-otheroffice": "samearea-otherofficeは解析対象CSSで非表示候補として検出されています。",
+      "hidden-post": "hidden-post系は解析対象CSSで非表示候補として検出されています。"
+    },
+    "PRIORITY_BLOCK_COMMENT_NAMES": {
+      "paragraph": "paragraph",
+      "heading": "heading",
+      "html": "html",
+      "list": "list",
+      "code": "code",
+      "spacer": "spacer"
+    },
+    "VIDEO_EMBED_PROVIDERS": {
+      "youtube.com/shorts": "youtube",
+      "youtube.com": "youtube",
+      "youtu.be": "youtube",
+      "tiktok.com": "tiktok",
+      "vimeo.com": "vimeo",
+      "dailymotion.com": "dailymotion",
+      "ted.com": "ted",
+      "wordpress.tv": "wordpress-tv",
+      "videopress.com": "videopress",
+      "facebook.com": "facebook",
+      "instagram.com": "instagram",
+      "twitter.com": "twitter",
+      "x.com": "twitter",
+      "twitch.tv": "twitch"
+    },
+    "IMAGE_URL_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".gif",
+        ".webp",
+        ".svg",
+        ".avif"
+      ]
+    },
+    "VIDEO_FILE_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".mp4",
+        ".webm",
+        ".mov",
+        ".m4v"
+      ]
+    },
+    "AUDIO_FILE_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".mp3",
+        ".wav",
+        ".ogg",
+        ".m4a"
+      ]
+    },
+    "DOWNLOAD_FILE_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".pdf",
+        ".zip",
+        ".doc",
+        ".docx",
+        ".xls",
+        ".xlsx",
+        ".ppt",
+        ".pptx"
+      ]
+    },
+    "EMBED_PROVIDER_RULES": {
+      "youtube.com/shorts": {
+        "providerNameSlug": "youtube",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "youtube.com": {
+        "providerNameSlug": "youtube",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "youtu.be": {
+        "providerNameSlug": "youtube",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "tiktok.com": {
+        "providerNameSlug": "tiktok",
+        "type": "video",
+        "responsive": true,
+        "aspect": null
+      },
+      "vimeo.com": {
+        "providerNameSlug": "vimeo",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "instagram.com": {
+        "providerNameSlug": "instagram",
+        "type": "rich",
+        "responsive": true,
+        "aspect": null
+      },
+      "twitter.com": {
+        "providerNameSlug": "twitter",
+        "type": "rich",
+        "responsive": true,
+        "aspect": null
+      },
+      "x.com": {
+        "providerNameSlug": "twitter",
+        "type": "rich",
+        "responsive": true,
+        "aspect": null
+      },
+      "dailymotion.com": {
+        "providerNameSlug": "dailymotion",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "twitch.tv": {
+        "providerNameSlug": "twitch",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "wordpress.tv": {
+        "providerNameSlug": "wordpress-tv",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "videopress.com": {
+        "providerNameSlug": "videopress",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "facebook.com": {
+        "providerNameSlug": "facebook",
+        "type": "rich",
+        "responsive": true,
+        "aspect": null
+      },
+      "ted.com": {
+        "providerNameSlug": "ted",
+        "type": "video",
+        "responsive": true,
+        "aspect": "16-9"
+      },
+      "spotify.com": {
+        "providerNameSlug": "spotify",
+        "type": "rich",
+        "responsive": true,
+        "aspect": null
+      },
+      "soundcloud.com": {
+        "providerNameSlug": "soundcloud",
+        "type": "rich",
+        "responsive": true,
+        "aspect": null
+      }
+    },
+    "ALLOWED_HTML_TAGS": {
+      "$type": "set",
+      "items": [
+        "p",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "ul",
+        "ol",
+        "li",
+        "blockquote",
+        "pre",
+        "code",
+        "table",
+        "thead",
+        "tbody",
+        "tr",
+        "th",
+        "td",
+        "hr",
+        "img",
+        "a",
+        "strong",
+        "b",
+        "em",
+        "i"
+      ]
+    },
+    "FUTURE_ALLOWED_HTML_TAGS": {
+      "$type": "set",
+      "items": [
+        "image",
+        "audio",
+        "video",
+        "file"
+      ]
+    },
+    "HTML_PARAGRAPH_PATTERN": {
+      "$type": "regex",
+      "pattern": "<p\\b[^>]*>(.*?)</p>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_HEADING_PATTERN": {
+      "$type": "regex",
+      "pattern": "<h([1-6])\\b[^>]*>(.*?)</h\\1>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_UNORDERED_LIST_PATTERN": {
+      "$type": "regex",
+      "pattern": "<ul\\b[^>]*>(.*?)</ul>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_ORDERED_LIST_PATTERN": {
+      "$type": "regex",
+      "pattern": "<ol\\b[^>]*>(.*?)</ol>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_LIST_ITEM_PATTERN": {
+      "$type": "regex",
+      "pattern": "<li\\b[^>]*>(.*?)</li>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_QUOTE_PATTERN": {
+      "$type": "regex",
+      "pattern": "<blockquote\\b[^>]*>(.*?)</blockquote>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_LINK_PATTERN": {
+      "$type": "regex",
+      "pattern": "<a\\b[^>]*href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"][^>]*>(.*?)</a>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_STRONG_PATTERN": {
+      "$type": "regex",
+      "pattern": "<(strong|b)\\b[^>]*>(.*?)</\\1>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_EMPHASIS_PATTERN": {
+      "$type": "regex",
+      "pattern": "<(em|i)\\b[^>]*>(.*?)</\\1>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_CODE_PATTERN": {
+      "$type": "regex",
+      "pattern": "<pre\\b[^>]*>(.*?)</pre>|<code\\b[^>]*>(.*?)</code>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_TABLE_PATTERN": {
+      "$type": "regex",
+      "pattern": "(?:<!--\\s*wp:table(?:\\s+\\{.*?\\})?\\s*-->\\s*)?(?:<figure\\b[^>]*>\\s*)?<table\\b[^>]*>.*?</table>(?:\\s*<figcaption\\b[^>]*>.*?</figcaption>)?(?:\\s*</figure>)?(?:\\s*<!--\\s*/wp:table\\s*-->)?",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_IMAGE_PATTERN": {
+      "$type": "regex",
+      "pattern": "<img\\b[^>]*>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_ATTRIBUTE_PATTERN": {
+      "$type": "regex",
+      "pattern": "([a-zA-Z_:][-a-zA-Z0-9_:.]*)\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']",
+      "flags": []
+    },
+    "HTML_SPACER_PATTERN": {
+      "$type": "regex",
+      "pattern": "<hr\\b[^>]*>",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "HTML_EXISTING_CUSTOM_HTML_BLOCK_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*wp:html\\s*-->.*?<!--\\s*/wp:html\\s*-->",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_WORDPRESS_BLOCK_COMMENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*/?wp:(?!html\\b)[a-zA-Z0-9_/-]+(?:\\s+\\{.*?\\})?\\s*-->",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_SHORTCODE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*\\[[A-Za-z0-9_-]+(?:\\s+[^\\]]*)?\\]\\s*$",
+      "flags": []
+    },
+    "EMBED_URL_PATTERN": {
+      "$type": "regex",
+      "pattern": "^https?://[^\\s<]+$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "HTML_BR_PATTERN": {
+      "$type": "regex",
+      "pattern": "<br\\s*/?>",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "HTML_TAG_PATTERN": {
+      "$type": "regex",
+      "pattern": "<[^>]+>",
+      "flags": []
+    },
+    "HTML_DIV_HTML_BLOCK_STYLE_KEYWORDS": {
+      "$type": "tuple",
+      "items": [
+        "border",
+        "padding",
+        "margin",
+        "background",
+        "background-color",
+        "max-width",
+        "min-width",
+        "width",
+        "border-radius",
+        "display",
+        "grid-",
+        "flex-"
+      ]
+    },
+    "DIRECT_URL_RULES": {
+      "image": {
+        "extensions": {
+          "$ref": "dictionaries.html_dict.IMAGE_URL_EXTENSIONS"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.image:create_image_block"
+        }
+      },
+      "video": {
+        "extensions": {
+          "$ref": "dictionaries.html_dict.VIDEO_FILE_EXTENSIONS"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.media:create_video_block"
+        }
+      },
+      "audio": {
+        "extensions": {
+          "$ref": "dictionaries.html_dict.AUDIO_FILE_EXTENSIONS"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.media:create_audio_block"
+        }
+      },
+      "file": {
+        "extensions": {
+          "$ref": "dictionaries.html_dict.DOWNLOAD_FILE_EXTENSIONS"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.media:create_file_block"
+        }
+      }
+    },
+    "HTML_BLOCK_RULES": {
+      "paragraph": {
+        "name": "paragraph",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_PARAGRAPH_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.paragraph:create_paragraph_block"
+        }
+      },
+      "heading": {
+        "name": "heading",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_HEADING_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.heading:create_heading_block"
+        }
+      },
+      "unordered_list": {
+        "name": "unordered_list",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_UNORDERED_LIST_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.list_block:create_list_block"
+        },
+        "ordered": false,
+        "use_html_block": false
+      },
+      "ordered_list": {
+        "name": "ordered_list",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_ORDERED_LIST_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.list_block:create_list_block"
+        },
+        "ordered": true,
+        "use_html_block": false
+      },
+      "quote": {
+        "name": "quote",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_QUOTE_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.quote:create_quote_block"
+        }
+      },
+      "code": {
+        "name": "code",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_CODE_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.code:create_code_block"
+        }
+      },
+      "table": {
+        "name": "table",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_TABLE_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.table:create_table_block"
+        },
+        "fallback_converter": {
+          "$type": "converter",
+          "name": "blocks.html_block:create_html_block"
+        }
+      },
+      "image": {
+        "name": "image",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_IMAGE_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.image:create_image_block"
+        }
+      },
+      "spacer": {
+        "name": "separator",
+        "pattern": {
+          "$ref": "dictionaries.html_dict.HTML_SPACER_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.separator:create_separator_block"
+        }
+      }
+    },
+    "HTML_SHORTCODE_RULE": {
+      "name": "shortcode",
+      "pattern": {
+        "$ref": "dictionaries.html_dict.HTML_SHORTCODE_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.shortcode:create_shortcode_block"
+      }
+    },
+    "HTML_EMBED_RULE": {
+      "name": "embed",
+      "pattern": {
+        "$ref": "dictionaries.html_dict.EMBED_URL_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.embed:create_embed_block"
+      },
+      "providers": {
+        "$ref": "dictionaries.html_dict.VIDEO_EMBED_PROVIDERS"
+      }
+    }
+  },
+  "dictionaries.json_dict": {
+    "JSON_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".json"
+      ]
+    },
+    "JSON_FORMAT_NAME": "json",
+    "SECTION_KEYS": {
+      "$type": "tuple",
+      "items": [
+        "sections",
+        "blocks",
+        "content"
+      ]
+    },
+    "TEXT_KEYS": {
+      "$type": "tuple",
+      "items": [
+        "text",
+        "body",
+        "description"
+      ]
+    },
+    "TITLE_KEYS": {
+      "$type": "tuple",
+      "items": [
+        "title",
+        "heading"
+      ]
+    },
+    "LIST_KEYS": {
+      "$type": "tuple",
+      "items": [
+        "items",
+        "list"
+      ]
+    },
+    "FAQ_KEYS": {
+      "$type": "tuple",
+      "items": [
+        "faq",
+        "faqs"
+      ]
+    },
+    "TABLE_KEYS": {
+      "$type": "tuple",
+      "items": [
+        "table",
+        "rows"
+      ]
+    }
+  },
+  "dictionaries.layout_dict": {
+    "LAYOUT_DICT": {
+      "image_text_left": "画像左・文章右",
+      "image_text_right": "文章左・画像右",
+      "image_row_3_gap": "画像3枚・隙間あり",
+      "image_row_3_no_gap": "画像3枚・隙間なし",
+      "float_image_left": "画像左回り込み",
+      "float_image_right": "画像右回り込み"
+    },
+    "IMAGE_TEXT_LAYOUTS": {
+      "$type": "set",
+      "items": [
+        "image_text_left",
+        "image_text_right"
+      ]
+    },
+    "IMAGE_ROW_LAYOUTS": {
+      "$type": "set",
+      "items": [
+        "image_row",
+        "image_row_2",
+        "image_row_3",
+        "image_row_3_gap",
+        "image_row_3_no_gap"
+      ]
+    },
+    "FLOAT_IMAGE_LAYOUTS": {
+      "$type": "set",
+      "items": [
+        "float_image_left",
+        "float_image_right"
+      ]
+    }
+  },
+  "dictionaries.markdown_dict": {
+    "MARKDOWN_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".md",
+        ".markdown"
+      ]
+    },
+    "MARKDOWN_FORMAT_NAME": "markdown",
+    "MARKDOWN_HEADING_MARK": "#",
+    "MARKDOWN_UNORDERED_LIST_MARKS": {
+      "$type": "set",
+      "items": [
+        "-",
+        "*",
+        "+"
+      ]
+    },
+    "MARKDOWN_CODE_FENCE": "```",
+    "MARKDOWN_SINGLE_CODE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^`([^`\\n]+)`$",
+      "flags": []
+    },
+    "MARKDOWN_HEADING_PATTERN": {
+      "$type": "regex",
+      "pattern": "^(#{1,6})\\s+(.+)$",
+      "flags": []
+    },
+    "MARKDOWN_UNORDERED_LIST_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*[-*+]\\s+(.+)$",
+      "flags": []
+    },
+    "MARKDOWN_ORDERED_LIST_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*\\d+[.)]\\s+(.+)$",
+      "flags": []
+    },
+    "MARKDOWN_QUOTE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*>\\s?(.+)$",
+      "flags": []
+    },
+    "MARKDOWN_SPACER_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*\\[spacer(?::(\\d+))?\\]\\s*$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "MARKDOWN_SEPARATOR_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*(-{3,}|\\*{3,}|_{3,})\\s*$",
+      "flags": []
+    },
+    "MARKDOWN_SHORTCODE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*\\[[A-Za-z0-9_-]+(?:\\s+[^\\]]*)?\\]\\s*$",
+      "flags": []
+    },
+    "MARKDOWN_IMAGE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^!\\[([^\\]]*)\\]\\(([^()\\s]+)\\)$",
+      "flags": []
+    },
+    "MARKDOWN_TABLE_ROW_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*\\|(.+)\\|\\s*$",
+      "flags": []
+    },
+    "MARKDOWN_TABLE_SEPARATOR_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*\\|?[\\s:-]+\\|[\\s|:-]+\\|?\\s*$",
+      "flags": []
+    },
+    "MARKDOWN_EMBED_URL_PATTERN": {
+      "$type": "regex",
+      "pattern": "^https?://[^\\s<]+$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "MARKDOWN_HEADING_RULE": {
+      "name": "heading",
+      "pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_HEADING_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.heading:create_heading_block"
+      },
+      "subheading_spacer_height": 12
+    },
+    "MARKDOWN_LIST_RULES": {
+      "unordered": {
+        "name": "unordered_list",
+        "pattern": {
+          "$ref": "dictionaries.markdown_dict.MARKDOWN_UNORDERED_LIST_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.list_block:create_list_block"
+        },
+        "ordered": false,
+        "use_html_block": false
+      },
+      "ordered": {
+        "name": "ordered_list",
+        "pattern": {
+          "$ref": "dictionaries.markdown_dict.MARKDOWN_ORDERED_LIST_PATTERN"
+        },
+        "converter": {
+          "$type": "converter",
+          "name": "blocks.list_block:create_list_block"
+        },
+        "ordered": true,
+        "use_html_block": false
+      }
+    },
+    "MARKDOWN_CODE_RULE": {
+      "name": "code",
+      "fence": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_CODE_FENCE"
+      },
+      "single_line_pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_SINGLE_CODE_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.code:create_code_block"
+      }
+    },
+    "MARKDOWN_QUOTE_RULE": {
+      "name": "quote",
+      "pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_QUOTE_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.quote:create_quote_block"
+      }
+    },
+    "MARKDOWN_SPACER_RULE": {
+      "name": "spacer",
+      "pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_SPACER_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.spacer:create_spacer_block"
+      },
+      "default_height": 40
+    },
+    "MARKDOWN_SEPARATOR_RULE": {
+      "name": "separator",
+      "pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_SEPARATOR_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.separator:create_separator_block"
+      }
+    },
+    "MARKDOWN_SHORTCODE_RULE": {
+      "name": "shortcode",
+      "pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_SHORTCODE_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.shortcode:create_shortcode_block"
+      }
+    },
+    "MARKDOWN_IMAGE_RULE": {
+      "name": "image",
+      "pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_IMAGE_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.image:create_image_block"
+      }
+    },
+    "MARKDOWN_TABLE_RULE": {
+      "name": "table",
+      "row_pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_TABLE_ROW_PATTERN"
+      },
+      "separator_pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_TABLE_SEPARATOR_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.table:create_table_block_from_rows"
+      }
+    },
+    "MARKDOWN_EMBED_RULE": {
+      "name": "embed",
+      "pattern": {
+        "$ref": "dictionaries.markdown_dict.MARKDOWN_EMBED_URL_PATTERN"
+      },
+      "converter": {
+        "$type": "converter",
+        "name": "blocks.embed:create_embed_block"
+      }
+    }
+  },
+  "dictionaries.separated_values_dict": {
+    "SEPARATED_VALUES_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".csv",
+        ".ssv",
+        ".tsv",
+        ".psv",
+        ".pipesv"
+      ]
+    },
+    "SEPARATED_VALUES_FORMAT_NAME": "separated_values",
+    "COMMA_DELIMITER": ",",
+    "SEMICOLON_DELIMITER": ";",
+    "TAB_DELIMITER": "\t",
+    "PIPE_DELIMITER": "|",
+    "SPACE_DELIMITER": " ",
+    "SNIFF_DELIMITERS": {
+      "$type": "join",
+      "items": [
+        {
+          "$type": "join",
+          "items": [
+            {
+              "$type": "join",
+              "items": [
+                {
+                  "$ref": "dictionaries.separated_values_dict.COMMA_DELIMITER"
+                },
+                {
+                  "$ref": "dictionaries.separated_values_dict.SEMICOLON_DELIMITER"
+                }
+              ]
+            },
+            {
+              "$ref": "dictionaries.separated_values_dict.TAB_DELIMITER"
+            }
+          ]
+        },
+        {
+          "$ref": "dictionaries.separated_values_dict.PIPE_DELIMITER"
+        }
+      ]
+    },
+    "DEFAULT_DELIMITER_BY_EXTENSION": {
+      ".csv": {
+        "$ref": "dictionaries.separated_values_dict.COMMA_DELIMITER"
+      },
+      ".ssv": {
+        "$ref": "dictionaries.separated_values_dict.SPACE_DELIMITER"
+      },
+      ".tsv": {
+        "$ref": "dictionaries.separated_values_dict.TAB_DELIMITER"
+      },
+      ".psv": {
+        "$ref": "dictionaries.separated_values_dict.PIPE_DELIMITER"
+      },
+      ".pipesv": {
+        "$ref": "dictionaries.separated_values_dict.PIPE_DELIMITER"
+      }
+    }
+  },
+  "dictionaries.text_dict": {
+    "TEXT_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".txt"
+      ]
+    },
+    "TEXT_FORMAT_NAME": "plain_text",
+    "TEXT_PARAGRAPH_SEPARATOR": "\n\n",
+    "TEXT_PARAGRAPH_SEPARATOR_PATTERN": {
+      "$type": "regex",
+      "pattern": "\\n[ \\t]*\\n+",
+      "flags": []
+    },
+    "TEXT_LINE_BREAK_HTML": "<br><br>",
+    "TEXT_PARAGRAPH_SPACER_HEIGHT": 24
+  },
+  "dictionaries.wp_txt_dict": {
+    "PREWP_TXT_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".prewp_txt"
+      ]
+    },
+    "WP_TXT_EXTENSIONS": {
+      "$type": "union",
+      "items": [
+        {
+          "$type": "set",
+          "items": [
+            ".wp_txt",
+            ".wptxt"
+          ]
+        },
+        {
+          "$ref": "dictionaries.wp_txt_dict.PREWP_TXT_EXTENSIONS"
+        }
+      ]
+    },
+    "WP_TXT_HEADING_PATTERN": {
+      "$type": "regex",
+      "pattern": "^(?:【(.+?)】|\\[Heading:(.+?)])$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_SUBHEADING_PATTERN": {
+      "$type": "regex",
+      "pattern": "^(?:《(.+?)》|\\[Subheading:(.+?)])$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_UNORDERED_LIST_PATTERN": {
+      "$type": "regex",
+      "pattern": "^(?:・(.+)|[-*]\\s+(.+))$",
+      "flags": []
+    },
+    "WP_TXT_ORDERED_LIST_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\d+[.)]\\s+(.+)$",
+      "flags": []
+    },
+    "WP_TXT_QUOTE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^>\\s?(.+)$",
+      "flags": []
+    },
+    "WP_TXT_SPACER_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\[(?:余白|Spacer):(\\d+)]$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_LINK_PATTERN": {
+      "$type": "regex",
+      "pattern": "\\[(?:リンク|Link):([^|\\]]+)\\|(https?://[^\\]\\s]+)]",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_IMAGE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\[(?:画像|Image):([^|\\]]+)\\|([^\\]]*)]$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_AUDIO_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\[(?:音声|Audio):(https?://[^\\]\\s]+)]$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_VIDEO_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\[(?:動画|Video):(https?://[^\\]\\s]+)]$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_FILE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\[(?:ファイル|File):(https?://[^\\]\\s]+)]$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_IMAGE_ROW_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\[(?:画像横並び|ImageRow):([^\\]\\n]+)]$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WP_TXT_HTML_EXEC_START": "[HTML]",
+    "WP_TXT_HTML_EXEC_END": "[/HTML]",
+    "WP_TXT_BOLD_START": "[太字]",
+    "WP_TXT_BOLD_END": "[/太字]",
+    "WP_TXT_BOLD_START_EN": "[Bold]",
+    "WP_TXT_BOLD_END_EN": "[/Bold]",
+    "WP_TXT_NOTICE_START": "[注意]",
+    "WP_TXT_NOTICE_END": "[/注意]",
+    "WP_TXT_NOTICE_START_EN": "[Notice]",
+    "WP_TXT_NOTICE_END_EN": "[/Notice]",
+    "WP_TXT_SUPPLEMENT_START": "[補足]",
+    "WP_TXT_SUPPLEMENT_END": "[/補足]",
+    "WP_TXT_SUPPLEMENT_START_EN": "[Supplement]",
+    "WP_TXT_SUPPLEMENT_END_EN": "[/Supplement]",
+    "WP_TXT_STEPS_START": "[手順]",
+    "WP_TXT_STEPS_END": "[/手順]",
+    "WP_TXT_STEPS_START_EN": "[Steps]",
+    "WP_TXT_STEPS_END_EN": "[/Steps]",
+    "WP_TXT_IMAGE_ROW_END": "[/画像横並び]",
+    "WP_TXT_IMAGE_ROW_END_EN": "[/ImageRow]",
+    "WP_TXT_CODE_START": "[コード]",
+    "WP_TXT_CODE_END": "[/コード]",
+    "WP_TXT_CODE_START_EN": "[Code]",
+    "WP_TXT_CODE_END_EN": "[/Code]",
+    "WP_TXT_CODE_OUTPUT_MODE": "wp_code",
+    "WP_TXT_CODE_OUTPUT_MODES": {
+      "$type": "set",
+      "items": [
+        "wp_code",
+        "styled_html"
+      ]
+    },
+    "WP_TXT_EMPHASIS_CODE_START": "[強調コード]",
+    "WP_TXT_EMPHASIS_CODE_END": "[/強調コード]",
+    "WP_TXT_EMPHASIS_CODE_START_EN": "[EmphasisCode]",
+    "WP_TXT_EMPHASIS_CODE_END_EN": "[/EmphasisCode]",
+    "WP_TXT_LIST_START": "[リスト]",
+    "WP_TXT_LIST_END": "[/リスト]",
+    "WP_TXT_LIST_START_EN": "[List]",
+    "WP_TXT_LIST_END_EN": "[/List]",
+    "WP_TXT_ORDERED_LIST_START": "[番号リスト]",
+    "WP_TXT_ORDERED_LIST_END": "[/番号リスト]",
+    "WP_TXT_ORDERED_LIST_START_EN": "[OrderedList]",
+    "WP_TXT_ORDERED_LIST_END_EN": "[/OrderedList]",
+    "WP_TXT_PARAGRAPH_START": "<!-- wp:paragraph -->",
+    "WP_TXT_PARAGRAPH_END": "<!-- /wp:paragraph -->",
+    "WP_TXT_HTML_START": "<!-- wp:html -->",
+    "WP_TXT_HTML_END": "<!-- /wp:html -->",
+    "WP_TXT_BOX_START": "[囲い込み]",
+    "WP_TXT_BOX_END": "[/囲い込み]",
+    "WP_TXT_BOX_START_EN": "[Box]",
+    "WP_TXT_BOX_END_EN": "[/Box]",
+    "WP_TXT_TABLE_START": "[表]",
+    "WP_TXT_TABLE_END": "[/表]",
+    "WP_TXT_TABLE_START_EN": "[Table]",
+    "WP_TXT_TABLE_END_EN": "[/Table]",
+    "WP_TXT_SEPARATOR_MARKER": "---"
+  },
+  "blocks.anchor": {
+    "ANCHOR_SUFFIX_PATTERN": {
+      "$type": "regex",
+      "pattern": "^(.*?)\\s+\\{#([^\\s{}#]+)\\}$",
+      "flags": [
+        "DOTALL"
+      ]
+    }
+  },
+  "blocks.code": {
+    "HTML_ENTITY_PATTERN": {
+      "$type": "regex",
+      "pattern": "&(?:#[0-9]+|#x[0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);",
+      "flags": []
+    },
+    "ESCAPED_HTML_TAG_PATTERN": {
+      "$type": "regex",
+      "pattern": "&lt;/?[A-Za-z][A-Za-z0-9:-]*(?:\\s[^&<>]*)?&gt;",
+      "flags": []
+    },
+    "create_framed_code_html_pattern_1": "[A-Za-z][A-Za-z0-9_+.#-]*"
+  },
+  "blocks.inline": {
+    "MARKDOWN_LINK_START_PATTERN": {
+      "$type": "regex",
+      "pattern": "(?<!!)\\[([^\\]\\n]+)\\]\\(",
+      "flags": []
+    },
+    "MARKDOWN_IMAGE_START_PATTERN": {
+      "$type": "regex",
+      "pattern": "!\\[([^\\]\\n]*)\\]\\(",
+      "flags": []
+    },
+    "MARKDOWN_INLINE_TARGET_PATTERN": {
+      "$type": "regex",
+      "pattern": "(?<!!)\\[([^\\]\\n]+)\\]\\{#([^\\s{}#]+)\\}",
+      "flags": []
+    },
+    "URL_PATTERN": {
+      "$type": "regex",
+      "pattern": "(?<![\\\"'=])\\bhttps?://[^\\s<]+",
+      "flags": []
+    },
+    "BOLD_PATTERN": {
+      "$type": "regex",
+      "pattern": "\\*\\*(.+?)\\*\\*",
+      "flags": []
+    },
+    "ITALIC_PATTERN": {
+      "$type": "regex",
+      "pattern": "(?<!\\*)\\*(?!\\*)(.+?)(?<!\\*)\\*(?!\\*)",
+      "flags": []
+    },
+    "STRIKETHROUGH_PATTERN": {
+      "$type": "regex",
+      "pattern": "(?<!~)~~(?!~)(.+?)(?<!~)~~(?!~)",
+      "flags": []
+    },
+    "INLINE_CODE_PATTERN": {
+      "$type": "regex",
+      "pattern": "`([^`\\n]+)`",
+      "flags": []
+    },
+    "PREWP_BOLD_PATTERN": {
+      "$type": "regex",
+      "pattern": "\\[(?:太字|Bold)](.+?)\\[/(?:太字|Bold)]",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "parse_link_destination_pattern_1": "(.+?)\\s+\"([^\"\\n]*)\""
+  },
+  "blocks.list_block": {
+    "ADJACENT_UNORDERED_LIST_BLOCK_PATTERN": "</ul>\n<!-- /wp:html -->\n\n<!-- wp:html -->\n<ul class=\"wp-block-list\">",
+    "ADJACENT_ORDERED_LIST_BLOCK_PATTERN": "</ol>\n<!-- /wp:html -->\n\n<!-- wp:html -->\n<ol class=\"wp-block-list\">"
+  },
+  "blocks.table": {
+    "ROW_PATTERN": {
+      "$type": "regex",
+      "pattern": "<tr\\b[^>]*>(.*?)</tr>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "CELL_PATTERN": {
+      "$type": "regex",
+      "pattern": "<(td|th)\\b([^>]*)>(.*?)</\\1>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "SECTION_PATTERN_TEMPLATE": "<{tag}\\b[^>]*>(.*?)</{tag}>",
+    "TABLE_CONTENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "<table\\b[^>]*>(.*?)</table>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "FIGCAPTION_PATTERN": {
+      "$type": "regex",
+      "pattern": "<figcaption\\b[^>]*>(.*?)</figcaption>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "START_TAG_PATTERN": {
+      "$type": "regex",
+      "pattern": "<([a-zA-Z][a-zA-Z0-9:-]*)\\b([^>]*)>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "ATTRIBUTE_PATTERN": {
+      "$type": "regex",
+      "pattern": "([a-zA-Z_:][-a-zA-Z0-9_:.]*)\\s*=\\s*([\"\\'])(.*?)\\2",
+      "flags": [
+        "DOTALL"
+      ]
+    },
+    "WORDPRESS_TABLE_COMMENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*/?\\s*wp:table(?:\\s+\\{.*?\\})?\\s*-->",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "STRUCTURAL_TAGS": {
+      "$type": "set",
+      "items": [
+        "figure",
+        "table",
+        "thead",
+        "tbody",
+        "tfoot",
+        "tr",
+        "th",
+        "td",
+        "figcaption"
+      ]
+    },
+    "SAFE_INLINE_TAGS": {
+      "$type": "set",
+      "items": [
+        "a",
+        "b",
+        "br",
+        "code",
+        "em",
+        "i",
+        "span",
+        "strong",
+        "sub",
+        "sup"
+      ]
+    },
+    "CELL_ATTRIBUTE_ORDER": {
+      "$type": "tuple",
+      "items": [
+        "class",
+        "data-align",
+        "scope",
+        "colspan",
+        "rowspan"
+      ]
+    },
+    "create_table_block_pattern_1": "<!--\\s*wp:html\\s*-->.*<!--\\s*/wp:html\\s*-->",
+    "requires_custom_html_pattern_1": "\\bstyle\\s*=",
+    "requires_custom_html_pattern_2": "<caption\\b",
+    "table_structure_is_supported_pattern_1": "</?figure\\b[^>]*>",
+    "create_table_block_pattern_2": "<figure\\b"
+  },
+  "converters.document_converter": {
+    "DOCUMENT_EXTENSIONS": {
+      "$type": "set",
+      "items": [
+        ".rtf",
+        ".doc",
+        ".docx"
+      ]
+    },
+    "docx_paragraph_pattern_1": "(?i:heading)([1-6])",
+    "convert_rtf_to_markdown_pattern_1": "\\\\ansicpg(\\d+)",
+    "convert_rtf_to_markdown_pattern_2": "\\n{3,}",
+    "convert_rtf_to_markdown_pattern_3": "\\\\([A-Za-z]+)(-?\\d+)? ?"
+  },
+  "converters.hi_security_filter": {
+    "EMBED_BLOCK_PATTERN": {
+      "$type": "regex",
+      "pattern": {
+        "$ref": "dictionaries.hi_security_dict.EMBED_BLOCK_PATTERN_TEXT"
+      },
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "CODE_BLOCK_PATTERN": {
+      "$type": "regex",
+      "pattern": {
+        "$ref": "dictionaries.hi_security_dict.CODE_BLOCK_PATTERN_TEXT"
+      },
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "PARAGRAPH_SEPARATOR_PATTERN": {
+      "$type": "regex",
+      "pattern": {
+        "$ref": "dictionaries.hi_security_dict.PARAGRAPH_SEPARATOR_PATTERN_TEXT"
+      },
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "UNSAFE_MARKDOWN_LINK_PATTERN": {
+      "$type": "regex",
+      "pattern": "\\[[^\\]]+\\]\\(\\s*(?:javascript|data|vbscript):[^)]*\\)",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "EXPLICIT_LINE_BREAK_PATTERN": {
+      "$type": "regex",
+      "pattern": "(^|\\s)\\\\\\\\(\\s|$)",
+      "flags": [
+        "MULTILINE"
+      ]
+    },
+    "HEADING_BLOCK_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*wp:heading\\b[^>]*-->\\s*<h([1-6])(\\s[^>]*)?>(.*?)</h\\1>\\s*<!--\\s*/wp:heading\\s*-->",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "SAFE_BLOCK_START_COMMENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*wp:(paragraph|heading|code|table|separator|list|list-item)(?:\\s+(\\{.*\\}))?\\s*$",
+      "flags": []
+    },
+    "SAFE_BLOCK_END_COMMENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*/wp:(paragraph|heading|code|table|separator|list|list-item)\\s*$",
+      "flags": []
+    },
+    "HEADING_LEVEL_MAP": {
+      "h1": "h2",
+      "h6": "h5"
+    },
+    "normalize_heading_block_pattern_1": "\\bid\\s*=\\s*[\"\\']([^\"\\']+)[\"\\']",
+    "normalize_heading_attrs_pattern_1": "class\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']",
+    "looks_like_html_tag_example_pattern_1": "</?[a-zA-Z][\\w:-]*(?:\\s[^>]*)?>",
+    "handle_comment_pattern_1": "\\s*wp:html\\s*",
+    "handle_comment_pattern_2": "\\s*/wp:html\\s*",
+    "handle_comment_pattern_3": "<(?:table|ul|ol)\\b"
+  },
+  "converters.html_converter": {
+    "ALL_WORDPRESS_BLOCK_COMMENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*/?wp:[a-zA-Z0-9_/-]+(?:\\s+\\{.*?\\})?\\s*-->",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "HTML_BODY_PATTERN": {
+      "$type": "regex",
+      "pattern": "<body\\b[^>]*>(.*?)</body>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "build_line_offsets_pattern_1": "\\n",
+    "handle_endtag_pattern_1": "</div\\s*>"
+  },
+  "converters.markdown_role_markers": {
+    "SPACER_HEIGHT": 25,
+    "ROLE_STYLES": {
+      "IMPORTANT": {
+        "$type": "tuple",
+        "items": [
+          "#705000",
+          "#FFF3B0",
+          "20px"
+        ]
+      },
+      "INFO": {
+        "$type": "tuple",
+        "items": [
+          "#24445C",
+          "#E8F4FC",
+          ""
+        ]
+      },
+      "ADVICE": {
+        "$type": "tuple",
+        "items": [
+          "#165C59",
+          "#DEF5F2",
+          ""
+        ]
+      },
+      "CAUTION": {
+        "$type": "tuple",
+        "items": [
+          "#8A4B08",
+          "#FFF0DB",
+          ""
+        ]
+      },
+      "WARNING": {
+        "$type": "tuple",
+        "items": [
+          "#A51D32",
+          "#FDE8EC",
+          "20px"
+        ]
+      },
+      "BOX": {
+        "$type": "tuple",
+        "items": [
+          "#244B35",
+          "#EDF9ED",
+          ""
+        ]
+      }
+    },
+    "FENCE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^ {0,3}(`{3,}|~{3,})",
+      "flags": []
+    },
+    "LANGUAGE_PATTERN": {
+      "$type": "regex",
+      "pattern": "[A-Za-z][A-Za-z0-9_+.#-]*\\Z",
+      "flags": []
+    },
+    "MARKER_PATTERN": {
+      "$type": "regex",
+      "pattern": "^@@@[A-Za-z]+$",
+      "flags": []
+    },
+    "LEADING_INDENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "^(?:[ \\t]|&#x20;|&#32;)*",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "SPACE_ENTITY_PATTERN": {
+      "$type": "regex",
+      "pattern": "&#(?:x20|32);",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "MARKER_PREFIX": "@@@",
+    "END_MARKER": "@@@END",
+    "SPACER_MARKER": "@@@",
+    "TOC_MARKER": "@@@TOC",
+    "TOC_PLACEHOLDER": "[wpconv-toc]",
+    "LAYOUT_PREFIX": ":::",
+    "HTML_LAYOUT_START": ":::html",
+    "INDENT_TAB_SIZE": 4
+  },
+  "converters.markdown_specials": {
+    "REFERENCE_DEFINITION": {
+      "$type": "regex",
+      "pattern": "^\\s{0,3}\\[([^\\]\\n]+)\\]:\\s*(<[^>\\n]+>|\\S+)(?:\\s+\"([^\"\\n]*)\")?\\s*$",
+      "flags": []
+    },
+    "REFERENCE_LINK": {
+      "$type": "regex",
+      "pattern": "(?<!!)\\[([^\\]\\n]+)\\]\\[([^\\]\\n]*)\\]",
+      "flags": []
+    },
+    "REFERENCE_CODE": {
+      "$type": "regex",
+      "pattern": "(`+[^`\\n]*`+)",
+      "flags": []
+    },
+    "FENCE_START": {
+      "$type": "regex",
+      "pattern": "^\\s*(`{3,}|~{3,})",
+      "flags": []
+    }
+  },
+  "converters.text_converter": {
+    "WP_BLOCK_COMMENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*(/)?wp:([a-zA-Z0-9_-]+)(?:\\s+.*?)?\\s*-->",
+      "flags": []
+    },
+    "WP_HEADING_START_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*wp:heading\\s*-->",
+      "flags": []
+    },
+    "WP_HEADING_TAG_PATTERN": {
+      "$type": "regex",
+      "pattern": "<h([1-6])\\b",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "EMPTY_PARAGRAPH_LINE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*<p\\b[^>]*>(?:\\s|&nbsp;|\\u00a0|<br\\s*/?>)*</p>\\s*$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "STANDALONE_BREAK_LINE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*<br\\s*/?>\\s*$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "TRAILING_BREAKS_PATTERN": {
+      "$type": "regex",
+      "pattern": "((?:\\s*<br\\s*/?>\\s*)+)$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "CODE_LINE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^(\\s*(?:<p\\b[^>]*>)?)<code>(.*)$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "MISORDERED_CODE_PARAGRAPH_END_PATTERN": {
+      "$type": "regex",
+      "pattern": "(<code\\b[^>]*>.*?)(</p>)(</code>)",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "CODE_END_WITHOUT_LINE_START_PATTERN": {
+      "$type": "regex",
+      "pattern": "^(\\s*)((?!.*<code\\b).*</code>(?:<br\\s*/?>)?)\\s*$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "UNCLOSED_STRONG_BEFORE_PARAGRAPH_END_PATTERN": {
+      "$type": "regex",
+      "pattern": "(<strong\\b[^>]*>)([^<]*)(</p>)",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "remove_empty_paragraph_before_blocks_pattern_1": "<!--\\s*wp:paragraph\\s*-->\\s*(?=<!--\\s*wp:(?:separator|heading|html|table|list)\\b)",
+    "close_paragraph_before_separator_pattern_1": "<!--\\s*wp:separator\\s*-->\\s*</p>(\\s*<hr\\b[^>]*>)",
+    "wrap_bare_paragraph_block_text_pattern_1": "<!--\\s*wp:paragraph\\s*-->\\s*(.*?)\\s*<!--\\s*/wp:paragraph\\s*-->",
+    "remove_duplicate_block_end_comments_pattern_1": "(<!--\\s*/wp:([a-zA-Z0-9_-]+)\\s*-->)\\s*\\n\\s*<!--\\s*/wp:\\2\\s*-->",
+    "normalize_break_html_pattern_1": "<br\\s*/?>",
+    "replace_bare_text_pattern_1": "<p\\b"
+  },
+  "converters.wordpress_block_migration": {
+    "BLOCK_COMMENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*(?P<closing>/)?wp:(?P<name>[a-zA-Z0-9_/-]+)(?:\\s+\\{.*?\\})?\\s*-->",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "DIV_START_PATTERN": {
+      "$type": "regex",
+      "pattern": "\\s*<div\\b[^>]*>",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "STYLE_PATTERN": {
+      "$type": "regex",
+      "pattern": "\\bstyle\\s*=\\s*(['\\\"])(.*?)\\1",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "CLASS_PATTERN": {
+      "$type": "regex",
+      "pattern": "\\bclass\\s*=\\s*(['\\\"])(.*?)\\1",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "STATIC_FRAME_CHILDREN": {
+      "$type": "set",
+      "items": [
+        "paragraph",
+        "heading",
+        "list",
+        "list-item",
+        "table",
+        "html",
+        "code",
+        "quote",
+        "image",
+        "spacer",
+        "buttons",
+        "button",
+        "columns",
+        "column"
+      ]
+    },
+    "SELF_CLOSING_BLOCK_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*wp:[^>]*?/\\s*-->",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "migrate_existing_wordpress_blocks_pattern_1": "<table\\b",
+    "migrate_existing_wordpress_blocks_pattern_2": "<(?:ul|ol)\\b",
+    "is_static_styled_frame_pattern_1": "(?:border|background)(?:-[a-z]+)?\\s*:",
+    "is_static_styled_frame_pattern_2": "\\bhas-(?:background|border-color)\\b"
+  },
+  "converters.wp_txt_converter": {
+    "TAG_PAIRS": {
+      "$type": "mapping",
+      "items": [
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_CODE_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_CODE_END"
+              },
+              "code"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_CODE_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_CODE_END_EN"
+              },
+              "code"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_EMPHASIS_CODE_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_EMPHASIS_CODE_END"
+              },
+              "emphasis_code"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_EMPHASIS_CODE_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_EMPHASIS_CODE_END_EN"
+              },
+              "emphasis_code"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_LIST_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_LIST_END"
+              },
+              "list"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_LIST_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_LIST_END_EN"
+              },
+              "list"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_ORDERED_LIST_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_ORDERED_LIST_END"
+              },
+              "ordered_list"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_ORDERED_LIST_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_ORDERED_LIST_END_EN"
+              },
+              "ordered_list"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_PARAGRAPH_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_PARAGRAPH_END"
+              },
+              "paragraph"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_HTML_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_HTML_END"
+              },
+              "html"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_HTML_EXEC_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_HTML_EXEC_END"
+              },
+              "html_exec"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_BOX_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_BOX_END"
+              },
+              "box"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_BOX_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_BOX_END_EN"
+              },
+              "box"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_NOTICE_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_NOTICE_END"
+              },
+              "notice"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_NOTICE_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_NOTICE_END_EN"
+              },
+              "notice_en"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_SUPPLEMENT_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_SUPPLEMENT_END"
+              },
+              "supplement"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_SUPPLEMENT_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_SUPPLEMENT_END_EN"
+              },
+              "supplement_en"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_STEPS_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_STEPS_END"
+              },
+              "steps"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_STEPS_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_STEPS_END_EN"
+              },
+              "steps"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_TABLE_START"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_TABLE_END"
+              },
+              "table"
+            ]
+          }
+        ],
+        [
+          {
+            "$ref": "dictionaries.wp_txt_dict.WP_TXT_TABLE_START_EN"
+          },
+          {
+            "$type": "tuple",
+            "items": [
+              {
+                "$ref": "dictionaries.wp_txt_dict.WP_TXT_TABLE_END_EN"
+              },
+              "table"
+            ]
+          }
+        ]
+      ]
+    },
+    "split_explicit_paragraphs_pattern_1": "\\n[ \\t]*\\n+",
+    "PREWP_IMAGE_ROW_START_PATTERN": "\\[(?:画像横並び|ImageRow):[^\\]\\n]+]|",
+    "NOTE_BOX_STYLES": {
+      "notice": [
+        "注意",
+        "#fff4e5",
+        "#c2410c"
+      ],
+      "notice_en": [
+        "Notice",
+        "#fff4e5",
+        "#c2410c"
+      ],
+      "supplement": [
+        "補足",
+        "#eef6ff",
+        "#0369a1"
+      ],
+      "supplement_en": [
+        "Supplement",
+        "#eef6ff",
+        "#0369a1"
+      ]
+    }
+  },
+  "rewrite_style": {
+    "DEFAULT_CODE_WRAP_IGNORE_WORDS": {
+      "$type": "set",
+      "items": [
+        "css",
+        "html",
+        "url",
+        "wordpress",
+        "python",
+        "px"
+      ]
+    },
+    "REWRITE_STYLE_MODES": {
+      "$type": "set",
+      "items": [
+        {
+          "$ref": "dictionaries.hi_security_dict.MIDDLE_MODE"
+        },
+        {
+          "$ref": "dictionaries.hi_security_dict.HIGH_SECURITY_MODE"
+        }
+      ]
+    },
+    "HEADING_BLOCK_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*wp:heading\\b[^>]*-->\\s*<h([1-6])(\\s[^>]*)?>(.*?)</h\\1>\\s*<!--\\s*/wp:heading\\s*-->",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "PARAGRAPH_BLOCK_PATTERN": {
+      "$type": "regex",
+      "pattern": "(<!--\\s*wp:paragraph\\s*-->\\s*)(<p\\b[^>]*>)(.*?)(</p>)(\\s*<!--\\s*/wp:paragraph\\s*-->)",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "PROTECTED_INLINE_HTML_PATTERN": {
+      "$type": "regex",
+      "pattern": "(<code\\b[^>]*>.*?</code>|<a\\b[^>]*>.*?</a>|<[^>]+>)",
+      "flags": [
+        "IGNORECASE",
+        "DOTALL"
+      ]
+    },
+    "ESCAPED_TAG_EXAMPLE_PATTERN": {
+      "$type": "regex",
+      "pattern": "(&lt;/?[a-zA-Z!][^&]*?&gt;)",
+      "flags": []
+    },
+    "ALPHABET_WORD_PATTERN": {
+      "$type": "regex",
+      "pattern": "(?<![&/#])\\b[A-Za-z][A-Za-z0-9_-]*\\b",
+      "flags": []
+    },
+    "TRAILING_BREAKS_PATTERN": {
+      "$type": "regex",
+      "pattern": "((?:\\s*<br\\s*/?>\\s*)+)$",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "JAPANESE_TEXT_PATTERN": {
+      "$type": "regex",
+      "pattern": "[ぁ-んァ-ヶ一-龠々ー]",
+      "flags": []
+    },
+    "LEADING_SPACE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^[ \\t　]+",
+      "flags": []
+    },
+    "create_heading_block_pattern_1": "\\bid\\s*=\\s*[\"\\']([^\"\\']+)[\"\\']",
+    "rewrite_inline_code_scope_pattern_1": "<code>(.*?)</code>",
+    "text_after_last_code_pattern_1": "<[^>]+>",
+    "text_after_last_code_pattern_2": "<[^>]+>"
+  },
+  "file_checker": {
+    "SUPPORTED_FILE_PATTERN": "*.txt *.prewp_txt *.wp_txt *.wptxt *.md *.markdown *.rtf *.doc *.docx *.html *.htm *.wp_html *.csv *.ssv *.tsv *.psv *.pipesv *.json",
+    "SUPPORTED_FILE_TYPES": [
+      {
+        "$type": "tuple",
+        "items": [
+          "対応ファイル",
+          {
+            "$ref": "file_checker.SUPPORTED_FILE_PATTERN"
+          }
+        ]
+      },
+      {
+        "$type": "tuple",
+        "items": [
+          "テキスト",
+          "*.txt"
+        ]
+      },
+      {
+        "$type": "tuple",
+        "items": [
+          "マーカー付き平文",
+          "*.prewp_txt *.wp_txt *.wptxt"
+        ]
+      },
+      {
+        "$type": "tuple",
+        "items": [
+          "Markdown",
+          "*.md *.markdown"
+        ]
+      },
+      {
+        "$type": "tuple",
+        "items": [
+          "文書（Markdownで編集）",
+          "*.rtf *.doc *.docx"
+        ]
+      },
+      {
+        "$type": "tuple",
+        "items": [
+          "HTML",
+          "*.html *.htm *.wp_html"
+        ]
+      },
+      {
+        "$type": "tuple",
+        "items": [
+          "区切り値ファイル",
+          "*.csv *.ssv *.tsv *.psv *.pipesv"
+        ]
+      },
+      {
+        "$type": "tuple",
+        "items": [
+          "JSON",
+          "*.json"
+        ]
+      },
+      {
+        "$type": "tuple",
+        "items": [
+          "すべてのファイル",
+          "*.*"
+        ]
+      }
+    ],
+    "WORDPRESS_BLOCK_START_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*<!--\\s*wp:",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "WORDPRESS_BLOCK_COMMENT_PATTERN": {
+      "$type": "regex",
+      "pattern": "<!--\\s*/?wp:",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "HTML_DOCTYPE_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s*<!DOCTYPE\\s+html\\b",
+      "flags": [
+        "IGNORECASE"
+      ]
+    },
+    "HTML_TAG_PATTERN": {
+      "$type": "regex",
+      "pattern": "<[a-zA-Z][a-zA-Z0-9:-]*(?:\\s[^>]*)?>",
+      "flags": []
+    },
+    "MARKDOWN_HEADING_PATTERN": {
+      "$type": "regex",
+      "pattern": "^\\s{0,3}#{1,6}\\s+\\S",
+      "flags": []
+    },
+    "CSV_MIN_COLUMNS": 2,
+    "CSV_MIN_ROWS": 2
+  },
+  "converters.markdown_it_converter": {
+    "restore_unicode_fragment_links_pattern_1": "href=\"#([^\"<>]+)\"",
+    "render_list_pattern_1": "(<pre\\b[^>]*>.*?</pre>)",
+    "protect_layouts_pattern_1": "^\\s*(`{3,}|~{3,})",
+    "prepare_toc_pattern_1": "\\{#([^\\s{}#]+)\\}",
+    "protect_layouts_pattern_2": "<pre\\b",
+    "protect_layouts_pattern_3": "</pre\\s*>",
+    "render_list_pattern_2": "\\n\\s*"
+  }
+}

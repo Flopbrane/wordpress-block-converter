@@ -1,12 +1,12 @@
 """テーブルブロックの出力テンプレートを読み込むモジュールです。"""
+
 from __future__ import annotations
 
-import json
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
-TABLE_TEMPLATE_PATH = Path(__file__).resolve().parent / "table_block_templates.json"
+from dictionaries.rule_loader import dictionary_path, load_json_path
+
+TABLE_TEMPLATE_PATH = dictionary_path("table_block_templates.json")
 
 _STANDARD_KEYS = {
     "container_open",
@@ -27,10 +27,9 @@ _STANDARD_KEYS = {
 _SECTION_KEYS = {"head", "body", "foot"}
 
 
-@lru_cache(maxsize=1)
 def load_table_templates() -> dict[str, Any]:
     """UTF-8 JSONから検証済みのテーブル出力テンプレートを返します。"""
-    load_file = json.loads(TABLE_TEMPLATE_PATH.read_text(encoding="utf-8"))
+    load_file = load_json_path(TABLE_TEMPLATE_PATH)
     if not isinstance(load_file, dict):
         raise TypeError("table template root must be an object")
 
@@ -54,7 +53,9 @@ def load_table_templates() -> dict[str, Any]:
     cell_styles = _required_dict(standard_table, "cell_style")
     for tag in ("th", "td"):
         if not isinstance(cell_styles.get(tag), str) or not cell_styles[tag]:
-            raise ValueError(f"standard_table.cell_style.{tag} must be a non-empty string")
+            raise ValueError(
+                f"standard_table.cell_style.{tag} must be a non-empty string"
+            )
 
     for key in ("block_open", "block_close"):
         if not isinstance(custom_html.get(key), str) or not custom_html[key]:

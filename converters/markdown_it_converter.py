@@ -1,4 +1,5 @@
 """markdown-it-pyの解析結果をWordPressブロックへ変換します。"""
+
 from __future__ import annotations
 
 import json
@@ -12,6 +13,7 @@ from urllib.parse import unquote
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
+import dictionaries.markdown_dict as markdown_rules
 from blocks.anchor import is_valid_anchor, split_anchor_suffix
 from blocks.code import (
     create_code_block,
@@ -22,13 +24,15 @@ from blocks.html_block import create_html_block
 from blocks.inline import format_inline_text, has_inline_anchor, has_inline_image
 from blocks.list_block import create_list_block, normalize_adjacent_list_blocks
 from converters.markdown_layout_converter import convert_markdown_layout_to_gutenberg
+from converters.markdown_renderer import EditableMarkdownRenderer
 from converters.markdown_role_markers import expand_role_markers
 from converters.markdown_specials import (
     prepare_reference_links,
     render_legacy_line_break,
     render_special_paragraph,
 )
-from dictionaries.markdown_dict import MARKDOWN_TABLE_RULE
+from dictionaries.rule_loader import get_rule as _rule
+from dictionaries.rule_loader import render_template as _template
 
 
 @dataclass(frozen=True)
@@ -47,9 +51,11 @@ def convert_with_markdown_it(load_file: str) -> str:
     """標準構文をライブラリ、独自構文をwp-convで処理します。"""
     prepared = expand_role_markers(prepare_reference_links(load_file))
     source, layouts = _protect_layouts(prepared)
-    md = MarkdownIt("commonmark", {"html": False, "breaks": True, "typographer": False}).enable(
-        ["table", "strikethrough"]
-    )
+    md = MarkdownIt(
+        "commonmark",
+        {"html": False, "breaks": True, "typographer": False},
+        renderer_cls=EditableMarkdownRenderer,
+    ).enable(["table", "strikethrough"])
     md.add_render_rule("fence", _render_nested_fence)
     env: dict[str, Any] = {}
     blocks = _collect_blocks(md.parse(source, env), layouts)
@@ -73,7 +79,9 @@ def _protect_layouts(load_file: str) -> tuple[str, dict[str, ParsedBlock]]:
         key = f"WPCONVLAYOUTPLACEHOLDER{len(layouts):06d}"
         while key in load_file:
             key += "X"
-        layouts[key] = ParsedBlock("layout", [], lines=layout_lines[:], layout_name=layout_name)
+        layouts[key] = ParsedBlock(
+            "layout", [], lines=layout_lines[:], layout_name=layout_name
+        )
         output.extend(["", key, ""])
         layout_name = ""
         layout_lines = []
@@ -81,16 +89,30 @@ def _protect_layouts(load_file: str) -> tuple[str, dict[str, ParsedBlock]]:
 
     for line in lines:
         stripped = line.strip()
-        fence_match = re.match(r"^\s*(`{3,}|~{3,})", line)
+        fence_match = re.match(
+            _rule("converters.markdown_it_converter", "protect_layouts_pattern_1"), line
+        )
         if layout_name:
             if stripped == ":::" and not in_pre:
                 close_layout()
                 continue
             layout_lines.append(line)
             if layout_name.lower() == "html":
-                if re.search(r"<pre\b", line, re.IGNORECASE):
+                if re.search(
+                    _rule(
+                        "converters.markdown_it_converter", "protect_layouts_pattern_2"
+                    ),
+                    line,
+                    re.IGNORECASE,
+                ):
                     in_pre = True
-                if re.search(r"</pre\s*>", line, re.IGNORECASE):
+                if re.search(
+                    _rule(
+                        "converters.markdown_it_converter", "protect_layouts_pattern_3"
+                    ),
+                    line,
+                    re.IGNORECASE,
+                ):
                     in_pre = False
             continue
         if fence:
@@ -99,7 +121,7 @@ def _protect_layouts(load_file: str) -> tuple[str, dict[str, ParsedBlock]]:
                 fence_match
                 and fence_match.group(1)[0] == fence[0]
                 and len(fence_match.group(1)) >= len(fence)
-                and not stripped[len(fence_match.group(1)):].strip()
+                and not stripped[len(fence_match.group(1)) :].strip()
             ):
                 fence = None
             continue
@@ -121,7 +143,9 @@ def _protect_layouts(load_file: str) -> tuple[str, dict[str, ParsedBlock]]:
     return "\n".join(output), layouts
 
 
-def _collect_blocks(tokens: list[Token], layouts: dict[str, ParsedBlock]) -> list[ParsedBlock]:
+def _collect_blocks(
+    tokens: list[Token], layouts: dict[str, ParsedBlock]
+) -> list[ParsedBlock]:
     """最上位の開始・終了トークンを一つのブロックへまとめます。"""
     blocks: list[ParsedBlock] = []
     index = 0
@@ -154,7 +178,10 @@ def _prepare_toc(blocks: list[ParsedBlock]) -> list[ParsedBlock]:
     used = {
         match.group(1)
         for block in blocks
-        for match in re.finditer(r"\{#([^\s{}#]+)\}", block.text)
+        for match in re.finditer(
+            _rule("converters.markdown_it_converter", "prepare_toc_pattern_1"),
+            block.text,
+        )
         if is_valid_anchor(match.group(1))
     }
     prepared = blocks[:]
@@ -174,7 +201,9 @@ def _prepare_toc(blocks: list[ParsedBlock]) -> list[ParsedBlock]:
             used.add(anchor)
             number += 1
         prepared[index] = replace(block, anchor=anchor)
-        items.append(f"[{title}](#{anchor})")
+        items.append(
+            _template("markdown_source", "toc_link", title=title, anchor=anchor)
+        )
     for index in toc_indexes:
         prepared[index] = replace(prepared[index], lines=items)
     return prepared
@@ -199,13 +228,25 @@ def _render_nested_fence(
 
 def _restore_unicode_fragment_links(html: str) -> str:
     """WordPressのUnicodeアンカーIDに合わせてページ内リンクを戻します。"""
+
     def restore(match: re.Match[str]) -> str:
         anchor = unquote(match.group(1))
         if not is_valid_anchor(anchor):
             return match.group(0)
-        return f'href="#{escape(anchor, quote=True)}"'
+        return _template(
+            "converters.markdown_it_converter",
+            "restore",
+            value_1=escape(anchor, quote=True),
+        )
 
-    return re.sub(r'href="#([^"<>]+)"', restore, html)
+    return re.sub(
+        _rule(
+            "converters.markdown_it_converter",
+            "restore_unicode_fragment_links_pattern_1",
+        ),
+        restore,
+        html,
+    )
 
 
 def _render_block(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> str:
@@ -223,15 +264,21 @@ def _render_block(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> st
         return _render_heading(block, md, env)
     if block.kind == "fence":
         token = block.tokens[0]
-        return create_framed_code_block(token.content.removesuffix("\n"), _fence_language(token.info))
+        return create_framed_code_block(
+            token.content.removesuffix("\n"), _fence_language(token.info)
+        )
     if block.kind == "code_block":
         return create_code_block(block.tokens[0].content.removesuffix("\n"))
     if block.kind in {"bullet_list_open", "ordered_list_open"}:
         return _render_list(block, md, env)
     if block.kind == "blockquote_open":
         html = md.renderer.render(block.tokens, md.options, env).strip()
-        html = html.replace("<blockquote>", '<blockquote class="wp-block-quote">', 1)
-        return f"<!-- wp:quote -->\n{html}\n<!-- /wp:quote -->"
+        html = html.replace(
+            _template("converters.markdown_it_converter", "render_block_2"),
+            _template("converters.markdown_it_converter", "render_block_3"),
+            1,
+        )
+        return _template("converters.markdown_it_converter", "render_block", html=html)
     if block.kind == "table_open":
         return _render_table(block, md, env)
     if block.kind == "hr":
@@ -250,13 +297,30 @@ def _render_paragraph(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -
         paragraph_text, anchor = split_anchor_suffix(raw)
         safe_html = format_inline_text(
             paragraph_text,
-            line_break_html="<br><br>",
+            line_break_html=_template(
+                "converters.markdown_it_converter", "render_paragraph_5"
+            ),
             convert_inline_code=True,
             convert_inline_anchor=True,
             convert_inline_image=True,
         )
-        anchor_html = f' id="{escape(anchor, quote=True)}"' if anchor else ""
-        return create_html_block(f"<p{anchor_html}>{safe_html}</p>")
+        anchor_html = (
+            _template(
+                "converters.markdown_it_converter",
+                "render_paragraph_6",
+                value_1=escape(anchor, quote=True),
+            )
+            if anchor
+            else ""
+        )
+        return create_html_block(
+            _template(
+                "converters.markdown_it_converter",
+                "render_paragraph_3",
+                anchor_html=anchor_html,
+                safe_html=safe_html,
+            )
+        )
     if "\\\\" in raw:
         return render_legacy_line_break(raw)
 
@@ -264,7 +328,13 @@ def _render_paragraph(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -
     if has_inline_image(raw):
         safe_html = _render_inline(md, inline, env).replace(" />", "/>")
         safe_html = _normalize_paragraph_breaks(safe_html)
-        return create_html_block(f"<p>{safe_html}</p>")
+        return create_html_block(
+            _template(
+                "converters.markdown_it_converter",
+                "render_paragraph_4",
+                safe_html=safe_html,
+            )
+        )
     content, anchor = split_anchor_suffix(raw)
     safe_html = _restore_unicode_fragment_links(
         md.renderInline(content, env).strip()
@@ -273,14 +343,30 @@ def _render_paragraph(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -
     )
     safe_html = _normalize_paragraph_breaks(safe_html)
     if anchor:
-        attrs = json.dumps({"anchor": anchor}, ensure_ascii=False, separators=(",", ":"))
-        return f'<!-- wp:paragraph {attrs} -->\n<p id="{escape(anchor, quote=True)}">{safe_html}</p>\n<!-- /wp:paragraph -->'
-    return f"<!-- wp:paragraph -->\n<p>{safe_html}</p>\n<!-- /wp:paragraph -->"
+        attrs = json.dumps(
+            {"anchor": anchor}, ensure_ascii=False, separators=(",", ":")
+        )
+        return _template(
+            "converters.markdown_it_converter",
+            "render_paragraph_2",
+            attrs=attrs,
+            value_2=escape(anchor, quote=True),
+            safe_html=safe_html,
+        )
+    return _template(
+        "converters.markdown_it_converter", "render_paragraph", safe_html=safe_html
+    )
 
 
 def _normalize_paragraph_breaks(html: str) -> str:
     """段落中の改行を従来のWordPress表示に合わせます。"""
-    return html.replace("<br />\n", "<br><br>").replace("<br>\n", "<br><br>")
+    return html.replace(
+        _template("converters.markdown_it_converter", "normalize_paragraph_breaks_3"),
+        _template("converters.markdown_it_converter", "normalize_paragraph_breaks_4"),
+    ).replace(
+        _template("converters.markdown_it_converter", "normalize_paragraph_breaks"),
+        _template("converters.markdown_it_converter", "normalize_paragraph_breaks_2"),
+    )
 
 
 def _render_heading(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> str:
@@ -288,31 +374,60 @@ def _render_heading(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> 
     title, explicit = split_anchor_suffix(block.text)
     anchor = block.anchor or explicit
     inline = next(token for token in block.tokens if token.type == "inline")
-    safe_html = md.renderInline(title, env).strip() if explicit else _render_inline(md, inline, env)
+    safe_html = (
+        md.renderInline(title, env).strip()
+        if explicit
+        else _render_inline(md, inline, env)
+    )
     attrs: dict[str, int | str] = {"level": level}
     anchor_html = ""
     if anchor:
         attrs["anchor"] = anchor
-        anchor_html = f' id="{escape(anchor, quote=True)}"'
+        anchor_html = _template(
+            "converters.markdown_it_converter",
+            "render_heading_anchor_html",
+            value_1=escape(anchor, quote=True),
+        )
     attributes = json.dumps(attrs, ensure_ascii=False, separators=(",", ":"))
-    return (
-        f'<!-- wp:heading {attributes} -->\n'
-        f'<h{level} class="wp-block-heading"{anchor_html}>{safe_html}</h{level}>\n'
-        '<!-- /wp:heading -->'
+    return _template(
+        "converters.markdown_it_converter",
+        "render_heading",
+        attributes=attributes,
+        level=level,
+        anchor_html=anchor_html,
+        safe_html=safe_html,
     )
 
 
 def _render_list(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> str:
     html = md.renderer.render(block.tokens, md.options, env).strip()
-    parts = re.split(r"(<pre\b[^>]*>.*?</pre>)", html, flags=re.IGNORECASE | re.DOTALL)
+    parts = re.split(
+        _rule("converters.markdown_it_converter", "render_list_pattern_1"),
+        html,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
     html = "".join(
-        part if index % 2 else re.sub(r"\n\s*", "", part)
+        part
+        if index % 2
+        else re.sub(
+            _rule("converters.markdown_it_converter", "render_list_pattern_2"), "", part
+        )
         for index, part in enumerate(parts)
     )
-    html = html.replace("<p>", "").replace("</p>", "")
+    html = html.replace(
+        _template("converters.markdown_it_converter", "render_list_2"), ""
+    ).replace(_template("converters.markdown_it_converter", "render_list"), "")
     tag = "ol" if block.kind == "ordered_list_open" else "ul"
-    if html.count("<ol") + html.count("<ul") == 1:
-        html = html.replace(f"<{tag}>", f'<{tag} class="wp-block-list">', 1)
+    if (
+        html.count(_template("converters.markdown_it_converter", "render_list_3"))
+        + html.count(_template("converters.markdown_it_converter", "render_list_4"))
+        == 1
+    ):
+        html = html.replace(
+            _template("converters.markdown_it_converter", "render_list_5", tag=tag),
+            _template("converters.markdown_it_converter", "render_list_6", tag=tag),
+            1,
+        )
     return create_html_block(html)
 
 
@@ -349,14 +464,18 @@ def _render_table(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> st
                 headers = row
             elif in_body:
                 rows.append(row)
-    table_converter = MARKDOWN_TABLE_RULE["converter"]
+    table_converter = markdown_rules.MARKDOWN_TABLE_RULE["converter"]
     return table_converter(headers, rows, alignments=alignments, preserve_html=True)
 
 
 def _normalize_output(rendered: list[str]) -> str:
     """既存の段落・リスト統合規則を維持します。"""
-    plain_start = "<!-- wp:paragraph -->\n<p>"
-    plain_end = "</p>\n<!-- /wp:paragraph -->"
+    plain_start = _template(
+        "converters.markdown_it_converter", "normalize_output_plain_start"
+    )
+    plain_end = _template(
+        "converters.markdown_it_converter", "normalize_output_plain_end"
+    )
     blocks: list[str] = []
     for block in rendered:
         if not block:
@@ -369,7 +488,11 @@ def _normalize_output(rendered: list[str]) -> str:
             and block.endswith(plain_end)
         ):
             previous = blocks.pop()
-            blocks.append(previous.removesuffix(plain_end) + "<br><br>\n" + block.removeprefix(plain_start))
+            blocks.append(
+                previous.removesuffix(plain_end)
+                + _template("converters.markdown_it_converter", "normalize_output")
+                + block.removeprefix(plain_start)
+            )
         else:
             blocks.append(block)
     return normalize_adjacent_list_blocks("\n\n".join(blocks))

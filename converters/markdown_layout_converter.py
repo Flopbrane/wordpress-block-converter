@@ -1,4 +1,5 @@
 """Markdown独自レイアウト記法をWordPress Gutenberg向けHTMLに変換します。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -6,6 +7,7 @@
 #########################
 from __future__ import annotations
 
+import dictionaries.layout_dict as layout_rules
 from blocks.heading import create_heading_block
 from blocks.layout import (
     create_card_columns_block,
@@ -15,19 +17,16 @@ from blocks.layout import (
     create_media_text_block,
 )
 from blocks.paragraph import create_paragraph_block
-from dictionaries.layout_dict import (
-    FLOAT_IMAGE_LAYOUTS,
-    IMAGE_ROW_LAYOUTS,
-    IMAGE_TEXT_LAYOUTS,
-)
 
 
-def convert_markdown_layout_to_gutenberg(layout_name: str, layout_lines: list[str]) -> str:
+def convert_markdown_layout_to_gutenberg(
+    layout_name: str, layout_lines: list[str]
+) -> str:
     """:::name形式の独自レイアウト記法をGutenbergブロックへ変換します。"""
     layout_data = _parse_layout_lines(layout_lines)
     clean_layout_name = layout_name.strip().lower()
 
-    if clean_layout_name in IMAGE_TEXT_LAYOUTS:
+    if clean_layout_name in layout_rules.IMAGE_TEXT_LAYOUTS:
         media_position = "right" if clean_layout_name.endswith("_right") else "left"
         return create_media_text_block(
             image=layout_data.get("image", ""),
@@ -39,13 +38,13 @@ def convert_markdown_layout_to_gutenberg(layout_name: str, layout_lines: list[st
             convert_inline_code=True,
         )
 
-    if clean_layout_name in IMAGE_ROW_LAYOUTS:
+    if clean_layout_name in layout_rules.IMAGE_ROW_LAYOUTS:
         return create_image_columns_block(
             _collect_numbered_items(layout_data, "image", "alt"),
             gap=_select_image_row_gap(clean_layout_name, layout_data),
         )
 
-    if clean_layout_name in FLOAT_IMAGE_LAYOUTS:
+    if clean_layout_name in layout_rules.FLOAT_IMAGE_LAYOUTS:
         align = "right" if clean_layout_name.endswith("_right") else "left"
         return create_float_image_block(
             image=layout_data.get("image", ""),
@@ -103,16 +102,19 @@ def _collect_numbered_items(
         {
             key.removeprefix(first_key_name)
             for key in layout_data
-            if key.startswith(first_key_name) and key.removeprefix(first_key_name).isdigit()
+            if key.startswith(first_key_name)
+            and key.removeprefix(first_key_name).isdigit()
         },
         key=int,
     )
 
     for index in indexes:
-        items.append({
-            first_key_name: layout_data.get(f"{first_key_name}{index}", ""),
-            second_key_name: layout_data.get(f"{second_key_name}{index}", ""),
-        })
+        items.append(
+            {
+                first_key_name: layout_data.get(f"{first_key_name}{index}", ""),
+                second_key_name: layout_data.get(f"{second_key_name}{index}", ""),
+            }
+        )
 
     return items
 
@@ -128,14 +130,12 @@ def _select_image_row_gap(layout_name: str, layout_data: dict[str, str]) -> str:
 def _create_faq_blocks(layout_data: dict[str, str]) -> str:
     blocks = []
     if layout_data.get("title", "").strip():
-        blocks.append(create_heading_block(layout_data["title"], 2, convert_inline_code=True))
+        blocks.append(
+            create_heading_block(layout_data["title"], 2, convert_inline_code=True)
+        )
 
     indexes = sorted(
-        {
-            key[1:]
-            for key in layout_data
-            if key.startswith("q") and key[1:].isdigit()
-        },
+        {key[1:] for key in layout_data if key.startswith("q") and key[1:].isdigit()},
         key=int,
     )
 

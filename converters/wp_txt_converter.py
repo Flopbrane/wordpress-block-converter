@@ -1,4 +1,5 @@
 """WP-TXT/PRE-WP記法をWordPress Gutenberg向けHTMLに変換するモジュールです。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -11,8 +12,9 @@ import io
 import re
 from dataclasses import dataclass
 from html import escape
-from typing import Literal
+from typing import Any, Literal
 
+import dictionaries.wp_txt_dict as wp_txt_rules
 from blocks.code import create_code_block, create_emphasis_code_block
 from blocks.image import create_image_block
 from blocks.inline import format_inline_text
@@ -23,67 +25,8 @@ from blocks.quote import create_quote_block
 from blocks.separator import create_separator_block
 from blocks.spacer import create_spacer_block
 from blocks.table import create_table_block_from_rows
-from dictionaries.wp_txt_dict import (
-    WP_TXT_AUDIO_PATTERN,
-    WP_TXT_BOX_END,
-    WP_TXT_BOX_END_EN,
-    WP_TXT_BOX_START,
-    WP_TXT_BOX_START_EN,
-    WP_TXT_CODE_END,
-    WP_TXT_CODE_END_EN,
-    WP_TXT_CODE_OUTPUT_MODE,
-    WP_TXT_CODE_OUTPUT_MODES,
-    WP_TXT_CODE_START,
-    WP_TXT_CODE_START_EN,
-    WP_TXT_EMPHASIS_CODE_END,
-    WP_TXT_EMPHASIS_CODE_END_EN,
-    WP_TXT_EMPHASIS_CODE_START,
-    WP_TXT_EMPHASIS_CODE_START_EN,
-    WP_TXT_FILE_PATTERN,
-    WP_TXT_HEADING_PATTERN,
-    WP_TXT_HTML_END,
-    WP_TXT_HTML_EXEC_END,
-    WP_TXT_HTML_EXEC_START,
-    WP_TXT_HTML_START,
-    WP_TXT_IMAGE_PATTERN,
-    WP_TXT_IMAGE_ROW_END,
-    WP_TXT_IMAGE_ROW_END_EN,
-    WP_TXT_IMAGE_ROW_PATTERN,
-    WP_TXT_LINK_PATTERN,
-    WP_TXT_LIST_END,
-    WP_TXT_LIST_END_EN,
-    WP_TXT_LIST_START,
-    WP_TXT_LIST_START_EN,
-    WP_TXT_NOTICE_END,
-    WP_TXT_NOTICE_END_EN,
-    WP_TXT_NOTICE_START,
-    WP_TXT_NOTICE_START_EN,
-    WP_TXT_ORDERED_LIST_END,
-    WP_TXT_ORDERED_LIST_END_EN,
-    WP_TXT_ORDERED_LIST_PATTERN,
-    WP_TXT_ORDERED_LIST_START,
-    WP_TXT_ORDERED_LIST_START_EN,
-    WP_TXT_PARAGRAPH_END,
-    WP_TXT_PARAGRAPH_START,
-    WP_TXT_QUOTE_PATTERN,
-    WP_TXT_SEPARATOR_MARKER,
-    WP_TXT_SPACER_PATTERN,
-    WP_TXT_STEPS_END,
-    WP_TXT_STEPS_END_EN,
-    WP_TXT_STEPS_START,
-    WP_TXT_STEPS_START_EN,
-    WP_TXT_SUBHEADING_PATTERN,
-    WP_TXT_SUPPLEMENT_END,
-    WP_TXT_SUPPLEMENT_END_EN,
-    WP_TXT_SUPPLEMENT_START,
-    WP_TXT_SUPPLEMENT_START_EN,
-    WP_TXT_TABLE_END,
-    WP_TXT_TABLE_END_EN,
-    WP_TXT_TABLE_START,
-    WP_TXT_TABLE_START_EN,
-    WP_TXT_UNORDERED_LIST_PATTERN,
-    WP_TXT_VIDEO_PATTERN,
-)
+from dictionaries.rule_loader import get_rule as _rule
+from dictionaries.rule_loader import render_template as _template
 
 PrewpBlockType = Literal[
     "text",
@@ -104,37 +47,22 @@ PrewpBlockType = Literal[
     "table",
 ]
 
-TAG_PAIRS: dict[str, tuple[str, PrewpBlockType]] = {
-    WP_TXT_CODE_START: (WP_TXT_CODE_END, "code"),
-    WP_TXT_CODE_START_EN: (WP_TXT_CODE_END_EN, "code"),
-    WP_TXT_EMPHASIS_CODE_START: (WP_TXT_EMPHASIS_CODE_END, "emphasis_code"),
-    WP_TXT_EMPHASIS_CODE_START_EN: (WP_TXT_EMPHASIS_CODE_END_EN, "emphasis_code"),
-    WP_TXT_LIST_START: (WP_TXT_LIST_END, "list"),
-    WP_TXT_LIST_START_EN: (WP_TXT_LIST_END_EN, "list"),
-    WP_TXT_ORDERED_LIST_START: (WP_TXT_ORDERED_LIST_END, "ordered_list"),
-    WP_TXT_ORDERED_LIST_START_EN: (WP_TXT_ORDERED_LIST_END_EN, "ordered_list"),
-    WP_TXT_PARAGRAPH_START: (WP_TXT_PARAGRAPH_END, "paragraph"),
-    WP_TXT_HTML_START: (WP_TXT_HTML_END, "html"),
-    WP_TXT_HTML_EXEC_START: (WP_TXT_HTML_EXEC_END, "html_exec"),
-    WP_TXT_BOX_START: (WP_TXT_BOX_END, "box"),
-    WP_TXT_BOX_START_EN: (WP_TXT_BOX_END_EN, "box"),
-    WP_TXT_NOTICE_START: (WP_TXT_NOTICE_END, "notice"),
-    WP_TXT_NOTICE_START_EN: (WP_TXT_NOTICE_END_EN, "notice_en"),
-    WP_TXT_SUPPLEMENT_START: (WP_TXT_SUPPLEMENT_END, "supplement"),
-    WP_TXT_SUPPLEMENT_START_EN: (WP_TXT_SUPPLEMENT_END_EN, "supplement_en"),
-    WP_TXT_STEPS_START: (WP_TXT_STEPS_END, "steps"),
-    WP_TXT_STEPS_START_EN: (WP_TXT_STEPS_END_EN, "steps"),
-    WP_TXT_TABLE_START: (WP_TXT_TABLE_END, "table"),
-    WP_TXT_TABLE_START_EN: (WP_TXT_TABLE_END_EN, "table"),
-}
-TAG_PAIRS_BY_LOWER: dict[str, tuple[str, PrewpBlockType]] = {
-    start_tag.lower(): (end_tag, block_type)
-    for start_tag, (end_tag, block_type) in TAG_PAIRS.items()
-}
-PREWP_TAG_PATTERN: re.Pattern[str] = re.compile(
-    r"\[(?:画像横並び|ImageRow):[^\]\n]+]|"
-    + "|".join(re.escape(tag) for tag in sorted(TAG_PAIRS, key=len, reverse=True)),
-)
+
+def _tag_pairs_by_lower() -> dict[str, tuple[str, PrewpBlockType]]:
+    return {
+        start.lower(): (end, kind)
+        for start, (end, kind) in _rule(
+            "converters.wp_txt_converter", "TAG_PAIRS"
+        ).items()
+    }
+
+
+def _prewp_tag_pattern() -> re.Pattern[str]:
+    starts = _rule("converters.wp_txt_converter", "TAG_PAIRS")
+    return re.compile(
+        _rule("converters.wp_txt_converter", "PREWP_IMAGE_ROW_START_PATTERN")
+        + "|".join(re.escape(tag) for tag in sorted(starts, key=len, reverse=True))
+    )
 
 
 @dataclass(frozen=True)
@@ -158,19 +86,21 @@ def parse_prewp(text: str) -> list[PrewpBlock]:
     current_position = 0
 
     while current_position < len(normalized_text):
-        tag_match = PREWP_TAG_PATTERN.search(normalized_text, current_position)
+        tag_match = _prewp_tag_pattern().search(normalized_text, current_position)
         if tag_match is None:
             _append_text_block(blocks, normalized_text[current_position:])
             break
 
-        _append_text_block(blocks, normalized_text[current_position:tag_match.start()])
+        _append_text_block(
+            blocks, normalized_text[current_position : tag_match.start()]
+        )
         start_tag = tag_match.group(0)
         end_tag, block_type, option = _get_tag_definition(start_tag)
         body_start = tag_match.end()
         body_end = normalized_text.find(end_tag, body_start)
 
         if body_end == -1:
-            _append_text_block(blocks, normalized_text[tag_match.start():])
+            _append_text_block(blocks, normalized_text[tag_match.start() :])
             break
 
         block_text = _trim_marker_edges(normalized_text[body_start:body_end])
@@ -200,16 +130,13 @@ def render_wordpress(document: list[PrewpBlock]) -> str:
             blocks.append(_create_explicit_html_block(prewp_block.text))
         elif prewp_block.block_type == "box":
             blocks.append(_create_box_block(prewp_block.text))
-        elif prewp_block.block_type == "notice":
-            blocks.append(_create_note_box_block(prewp_block.text, "注意", "#fff4e5", "#c2410c"))
-        elif prewp_block.block_type == "notice_en":
-            blocks.append(_create_note_box_block(prewp_block.text, "Notice", "#fff4e5", "#c2410c"))
-        elif prewp_block.block_type == "supplement":
-            blocks.append(_create_note_box_block(prewp_block.text, "補足", "#eef6ff", "#0369a1"))
-        elif prewp_block.block_type == "supplement_en":
-            blocks.append(
-                _create_note_box_block(prewp_block.text, "Supplement", "#eef6ff", "#0369a1")
-            )
+        elif prewp_block.block_type in _rule(
+            "converters.wp_txt_converter", "NOTE_BOX_STYLES"
+        ):
+            note_style = _rule("converters.wp_txt_converter", "NOTE_BOX_STYLES")[
+                prewp_block.block_type
+            ]
+            blocks.append(_create_note_box_block(prewp_block.text, *note_style))
         elif prewp_block.block_type == "steps":
             blocks.append(_create_explicit_list_block(prewp_block.text, ordered=True))
         elif prewp_block.block_type == "image_row":
@@ -217,7 +144,9 @@ def render_wordpress(document: list[PrewpBlock]) -> str:
         elif prewp_block.block_type == "table":
             _flush_table(blocks, prewp_block.text.splitlines())
 
-    return normalize_adjacent_list_blocks("\n\n".join(block for block in blocks if block))
+    return normalize_adjacent_list_blocks(
+        "\n\n".join(block for block in blocks if block)
+    )
 
 
 def _append_text_block(blocks: list[PrewpBlock], text: str) -> None:
@@ -226,13 +155,21 @@ def _append_text_block(blocks: list[PrewpBlock], text: str) -> None:
 
 
 def _get_tag_definition(start_tag: str) -> tuple[str, PrewpBlockType, str]:
-    image_row_match = WP_TXT_IMAGE_ROW_PATTERN.match(start_tag)
+    image_row_match = wp_txt_rules.WP_TXT_IMAGE_ROW_PATTERN.match(start_tag)
     if image_row_match:
         if start_tag.lower().startswith("[imagerow:"):
-            return WP_TXT_IMAGE_ROW_END_EN, "image_row", image_row_match.group(1).strip()
-        return WP_TXT_IMAGE_ROW_END, "image_row", image_row_match.group(1).strip()
+            return (
+                wp_txt_rules.WP_TXT_IMAGE_ROW_END_EN,
+                "image_row",
+                image_row_match.group(1).strip(),
+            )
+        return (
+            wp_txt_rules.WP_TXT_IMAGE_ROW_END,
+            "image_row",
+            image_row_match.group(1).strip(),
+        )
 
-    end_tag, block_type = TAG_PAIRS_BY_LOWER[start_tag.lower()]
+    end_tag, block_type = _tag_pairs_by_lower()[start_tag.lower()]
     return end_tag, block_type, ""
 
 
@@ -252,7 +189,9 @@ def _render_text_blocks(text: str) -> list[str]:
         stripped_line = line.strip()
 
         if not stripped_line:
-            _flush_text_blocks(blocks, paragraph_lines, list_items, list_ordered, quote_lines)
+            _flush_text_blocks(
+                blocks, paragraph_lines, list_items, list_ordered, quote_lines
+            )
             paragraph_lines = []
             list_items = []
             quote_lines = []
@@ -271,7 +210,9 @@ def _render_text_blocks(text: str) -> list[str]:
             quote_lines = []
             continue
 
-        unordered_list_match = WP_TXT_UNORDERED_LIST_PATTERN.match(stripped_line)
+        unordered_list_match = wp_txt_rules.WP_TXT_UNORDERED_LIST_PATTERN.match(
+            stripped_line
+        )
         if unordered_list_match:
             _flush_paragraph(blocks, paragraph_lines)
             paragraph_lines = []
@@ -284,7 +225,9 @@ def _render_text_blocks(text: str) -> list[str]:
             list_items.append(_first_match_group(unordered_list_match))
             continue
 
-        ordered_list_match = WP_TXT_ORDERED_LIST_PATTERN.match(stripped_line)
+        ordered_list_match = wp_txt_rules.WP_TXT_ORDERED_LIST_PATTERN.match(
+            stripped_line
+        )
         if ordered_list_match:
             _flush_paragraph(blocks, paragraph_lines)
             paragraph_lines = []
@@ -297,7 +240,7 @@ def _render_text_blocks(text: str) -> list[str]:
             list_items.append(ordered_list_match.group(1))
             continue
 
-        quote_match = WP_TXT_QUOTE_PATTERN.match(stripped_line)
+        quote_match = wp_txt_rules.WP_TXT_QUOTE_PATTERN.match(stripped_line)
         if quote_match:
             paragraph_lines, list_items = _prepare_quote_block(
                 blocks,
@@ -329,32 +272,44 @@ def _append_standalone_block(
     list_ordered: bool,
     quote_lines: list[str],
 ) -> bool:
-    heading_match = WP_TXT_HEADING_PATTERN.match(stripped_line)
+    heading_match = wp_txt_rules.WP_TXT_HEADING_PATTERN.match(stripped_line)
     if heading_match:
-        _flush_text_blocks(blocks, paragraph_lines, list_items, list_ordered, quote_lines)
+        _flush_text_blocks(
+            blocks, paragraph_lines, list_items, list_ordered, quote_lines
+        )
         blocks.append(_create_safe_heading_block(_first_match_group(heading_match), 2))
         return True
 
-    subheading_match = WP_TXT_SUBHEADING_PATTERN.match(stripped_line)
+    subheading_match = wp_txt_rules.WP_TXT_SUBHEADING_PATTERN.match(stripped_line)
     if subheading_match:
-        _flush_text_blocks(blocks, paragraph_lines, list_items, list_ordered, quote_lines)
-        blocks.append(_create_safe_heading_block(_first_match_group(subheading_match), 3))
+        _flush_text_blocks(
+            blocks, paragraph_lines, list_items, list_ordered, quote_lines
+        )
+        blocks.append(
+            _create_safe_heading_block(_first_match_group(subheading_match), 3)
+        )
         return True
 
-    if stripped_line == WP_TXT_SEPARATOR_MARKER:
-        _flush_text_blocks(blocks, paragraph_lines, list_items, list_ordered, quote_lines)
+    if stripped_line == wp_txt_rules.WP_TXT_SEPARATOR_MARKER:
+        _flush_text_blocks(
+            blocks, paragraph_lines, list_items, list_ordered, quote_lines
+        )
         blocks.append(create_separator_block())
         return True
 
-    spacer_match = WP_TXT_SPACER_PATTERN.match(stripped_line)
+    spacer_match = wp_txt_rules.WP_TXT_SPACER_PATTERN.match(stripped_line)
     if spacer_match:
-        _flush_text_blocks(blocks, paragraph_lines, list_items, list_ordered, quote_lines)
+        _flush_text_blocks(
+            blocks, paragraph_lines, list_items, list_ordered, quote_lines
+        )
         blocks.append(create_spacer_block(int(spacer_match.group(1))))
         return True
 
     media_block = _create_media_block(stripped_line)
     if media_block is not None:
-        _flush_text_blocks(blocks, paragraph_lines, list_items, list_ordered, quote_lines)
+        _flush_text_blocks(
+            blocks, paragraph_lines, list_items, list_ordered, quote_lines
+        )
         blocks.append(media_block)
         return True
 
@@ -362,19 +317,19 @@ def _append_standalone_block(
 
 
 def _create_media_block(stripped_line: str) -> str | None:
-    image_match = WP_TXT_IMAGE_PATTERN.match(stripped_line)
+    image_match = wp_txt_rules.WP_TXT_IMAGE_PATTERN.match(stripped_line)
     if image_match:
         return create_image_block(image_match.group(1), image_match.group(2))
 
-    audio_match = WP_TXT_AUDIO_PATTERN.match(stripped_line)
+    audio_match = wp_txt_rules.WP_TXT_AUDIO_PATTERN.match(stripped_line)
     if audio_match:
         return create_audio_block(audio_match.group(1))
 
-    video_match = WP_TXT_VIDEO_PATTERN.match(stripped_line)
+    video_match = wp_txt_rules.WP_TXT_VIDEO_PATTERN.match(stripped_line)
     if video_match:
         return create_video_block(video_match.group(1))
 
-    file_match = WP_TXT_FILE_PATTERN.match(stripped_line)
+    file_match = wp_txt_rules.WP_TXT_FILE_PATTERN.match(stripped_line)
     if file_match:
         return create_file_block(file_match.group(1))
 
@@ -417,7 +372,14 @@ def _prepare_paragraph_line(
 
 def _flush_paragraph(blocks: list[str], paragraph_lines: list[str]) -> None:
     if paragraph_lines:
-        blocks.append(create_paragraph_block("\n".join(paragraph_lines), line_break_html="<br>"))
+        blocks.append(
+            create_paragraph_block(
+                "\n".join(paragraph_lines),
+                line_break_html=_template(
+                    "converters.wp_txt_converter", "flush_paragraph"
+                ),
+            )
+        )
 
 
 def _flush_list(blocks: list[str], list_items: list[str], list_ordered: bool) -> None:
@@ -442,9 +404,12 @@ def _flush_table(blocks: list[str], table_lines: list[str]) -> None:
 
 
 def _create_normal_code_block(text: str) -> str:
-    if WP_TXT_CODE_OUTPUT_MODE not in WP_TXT_CODE_OUTPUT_MODES:
+    if (
+        wp_txt_rules.WP_TXT_CODE_OUTPUT_MODE
+        not in wp_txt_rules.WP_TXT_CODE_OUTPUT_MODES
+    ):
         return create_code_block(text)
-    if WP_TXT_CODE_OUTPUT_MODE == "styled_html":
+    if wp_txt_rules.WP_TXT_CODE_OUTPUT_MODE == "styled_html":
         return create_emphasis_code_block(text)
     return create_code_block(text)
 
@@ -455,33 +420,58 @@ def _create_explicit_list_block(text: str, ordered: bool) -> str:
 
 
 def _create_explicit_paragraph_block(text: str) -> str:
-    safe_text = "<br><br>".join(
-        format_inline_text(paragraph.strip(), line_break_html="<br>")
+    safe_text = _template(
+        "converters.wp_txt_converter", "create_explicit_paragraph_block_2"
+    ).join(
+        format_inline_text(
+            paragraph.strip(),
+            line_break_html=_template(
+                "converters.wp_txt_converter", "create_explicit_paragraph_block_3"
+            ),
+        )
         for paragraph in _split_explicit_paragraphs(text)
         if paragraph.strip()
     )
-    return f"<!-- wp:paragraph -->\n<p>{safe_text}</p>\n<!-- /wp:paragraph -->"
+    return _template(
+        "converters.wp_txt_converter",
+        "create_explicit_paragraph_block",
+        safe_text=safe_text,
+    )
 
 
 def _split_explicit_paragraphs(text: str) -> list[str]:
-    return re.split(r"\n[ \t]*\n+", text.strip())
+    return re.split(
+        _rule("converters.wp_txt_converter", "split_explicit_paragraphs_pattern_1"),
+        text.strip(),
+    )
 
 
 def _create_explicit_html_block(text: str) -> str:
-    return f"<!-- wp:html -->\n{text.strip()}\n<!-- /wp:html -->"
+    return _template(
+        "converters.wp_txt_converter",
+        "create_explicit_html_block",
+        value_1=text.strip(),
+    )
 
 
 def _create_box_block(text: str) -> str:
-    safe_text = "<br><br>".join(
-        format_inline_text(paragraph.strip(), line_break_html="<br>")
+    safe_text = _template("converters.wp_txt_converter", "create_box_block_2").join(
+        format_inline_text(
+            paragraph.strip(),
+            line_break_html=_template(
+                "converters.wp_txt_converter", "create_box_block_3"
+            ),
+        )
         for paragraph in _split_explicit_paragraphs(text)
         if paragraph.strip()
     )
-    style = (
-        "display:inline-block;border:1px solid #999;padding:16px;border-radius:8px;"
-        "background-color:#f9f9f9;"
+    style = _template("converters.wp_txt_converter", "create_box_block_style")
+    return _template(
+        "converters.wp_txt_converter",
+        "create_box_block",
+        style=style,
+        safe_text=safe_text,
     )
-    return f'<!-- wp:html -->\n<div style="{style}">{safe_text}</div>\n<!-- /wp:html -->'
 
 
 def _create_note_box_block(
@@ -492,17 +482,30 @@ def _create_note_box_block(
 ) -> str:
     safe_text = _format_box_text(text)
     safe_label = escape(label)
-    style = (
-        f"display:inline-block;border-left:4px solid {border_color};padding:16px;"
-        f"background-color:{background_color};"
+    style = _template(
+        "converters.wp_txt_converter",
+        "create_note_box_block_style",
+        border_color=border_color,
+        background_color=background_color,
     )
-    html = f'<div style="{style}"><strong>{safe_label}</strong><br>{safe_text}</div>'
-    return f"<!-- wp:html -->\n{html}\n<!-- /wp:html -->"
+    html = _template(
+        "converters.wp_txt_converter",
+        "create_note_box_block_html",
+        style=style,
+        safe_label=safe_label,
+        safe_text=safe_text,
+    )
+    return _template("converters.wp_txt_converter", "create_note_box_block", html=html)
 
 
 def _format_box_text(text: str) -> str:
-    return "<br><br>".join(
-        format_inline_text(paragraph.strip(), line_break_html="<br>")
+    return _template("converters.wp_txt_converter", "format_box_text").join(
+        format_inline_text(
+            paragraph.strip(),
+            line_break_html=_template(
+                "converters.wp_txt_converter", "format_box_text_2"
+            ),
+        )
         for paragraph in _split_explicit_paragraphs(text)
         if paragraph.strip()
     )
@@ -511,21 +514,27 @@ def _format_box_text(text: str) -> str:
 def _create_image_row_block(text: str, gap: str) -> str:
     images = [_parse_image_row_line(line) for line in text.splitlines() if line.strip()]
     image_tags = "\n".join(
-        f'<img src="{safe_src}" alt="{safe_alt}" style="max-width:100%;height:auto;">'
+        _template(
+            "converters.wp_txt_converter",
+            "create_image_row_block_2",
+            safe_src=safe_src,
+            safe_alt=safe_alt,
+        )
         for safe_src, safe_alt in images
     )
     safe_gap = escape(gap or "24px", quote=True)
-    html = (
-        f'<div style="display:flex;gap:{safe_gap};align-items:flex-start;flex-wrap:wrap;">\n'
-        f"{image_tags}\n"
-        "</div>"
+    html = _template(
+        "converters.wp_txt_converter",
+        "create_image_row_block_html",
+        safe_gap=safe_gap,
+        image_tags=image_tags,
     )
-    return f"<!-- wp:html -->\n{html}\n<!-- /wp:html -->"
+    return _template("converters.wp_txt_converter", "create_image_row_block", html=html)
 
 
 def _parse_image_row_line(line: str) -> tuple[str, str]:
     stripped_line = line.strip()
-    image_match = WP_TXT_IMAGE_PATTERN.match(stripped_line)
+    image_match = wp_txt_rules.WP_TXT_IMAGE_PATTERN.match(stripped_line)
     if image_match:
         first_value = image_match.group(1)
         second_value = image_match.group(2)
@@ -555,7 +564,7 @@ def _detect_table_delimiter(line: str) -> str:
 
 
 def _convert_wp_txt_links(text: str) -> str:
-    return WP_TXT_LINK_PATTERN.sub(r"[\1](\2)", text)
+    return wp_txt_rules.WP_TXT_LINK_PATTERN.sub(r"[\1](\2)", text)
 
 
 def _first_match_group(match: re.Match[str]) -> str:
@@ -564,8 +573,14 @@ def _first_match_group(match: re.Match[str]) -> str:
 
 def _create_safe_heading_block(text: str, level: int) -> str:
     safe_text = escape(text.strip())
-    return (
-        f'<!-- wp:heading {{"level":{level}}} -->\n'
-        f'<h{level} class="wp-block-heading">{safe_text}</h{level}>\n'
-        "<!-- /wp:heading -->"
+    return _template(
+        "converters.wp_txt_converter",
+        "create_safe_heading_block",
+        level=level,
+        safe_text=safe_text,
     )
+
+
+def __getattr__(name: str) -> Any:
+    """JSONの変換辞書を読み込みます。"""
+    return _rule("converters.wp_txt_converter", name)

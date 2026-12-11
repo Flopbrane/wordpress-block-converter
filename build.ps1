@@ -10,6 +10,9 @@ $DistRoot = Join-Path $ProjectRoot "dist\wp-converter"
 $InternalRoot = Join-Path $DistRoot "_internal"
 $PortableCorrectDataPath = Join-Path $DistRoot "correct_data.json"
 $ExistingCorrectDataBytes = $null
+$PortableDictionaryRoot = Join-Path $DistRoot "dictionaries"
+$EditableDictionaryNames = @("conversion_rules.json", "block_templates.json", "table_block_templates.json")
+$ExistingDictionaryData = @{}
 
 $RequiredDataFiles = @(
     @{
@@ -19,6 +22,14 @@ $RequiredDataFiles = @(
     @{
         Source = Join-Path $ProjectRoot "dictionaries\lint_reference.json"
         Bundled = Join-Path $InternalRoot "dictionaries\lint_reference.json"
+    },
+    @{
+        Source = Join-Path $ProjectRoot "dictionaries\conversion_rules.json"
+        Bundled = Join-Path $InternalRoot "dictionaries\conversion_rules.json"
+    },
+    @{
+        Source = Join-Path $ProjectRoot "dictionaries\block_templates.json"
+        Bundled = Join-Path $InternalRoot "dictionaries\block_templates.json"
     },
     @{
         Source = Join-Path $ProjectRoot "correct_data.json"
@@ -93,6 +104,14 @@ if (Test-Path -LiteralPath $PortableCorrectDataPath -PathType Leaf) {
     $ExistingCorrectDataBytes = [System.IO.File]::ReadAllBytes($PortableCorrectDataPath)
 }
 
+foreach ($DictionaryName in $EditableDictionaryNames) {
+    $ExistingDictionaryPath = Join-Path $PortableDictionaryRoot $DictionaryName
+    if (Test-Path -LiteralPath $ExistingDictionaryPath -PathType Leaf) {
+        Assert-ValidJson -Path $ExistingDictionaryPath
+        $ExistingDictionaryData[$DictionaryName] = [System.IO.File]::ReadAllBytes($ExistingDictionaryPath)
+    }
+}
+
 $BuildPython = Resolve-BuildPython -RequestedPython $PythonPath
 Write-Host "Build Python: $BuildPython"
 
@@ -133,6 +152,19 @@ else {
 }
 Assert-ValidJson -Path $PortableCorrectDataPath
 
+$null = New-Item -ItemType Directory -Path $PortableDictionaryRoot -Force
+foreach ($DictionaryName in $EditableDictionaryNames) {
+    $PortableDictionaryPath = Join-Path $PortableDictionaryRoot $DictionaryName
+    if ($ExistingDictionaryData.ContainsKey($DictionaryName)) {
+        [System.IO.File]::WriteAllBytes($PortableDictionaryPath, $ExistingDictionaryData[$DictionaryName])
+    }
+    else {
+        $DictionarySource = Join-Path (Join-Path $ProjectRoot "dictionaries") $DictionaryName
+        Copy-Item -LiteralPath $DictionarySource -Destination $PortableDictionaryPath -Force
+    }
+    Assert-ValidJson -Path $PortableDictionaryPath
+}
+
 foreach ($ReadmeName in @("readme.txt", "readme_jp.txt")) {
     $ReadmeSource = Join-Path $ProjectRoot $ReadmeName
     if (Test-Path -LiteralPath $ReadmeSource -PathType Leaf) {
@@ -143,3 +175,4 @@ foreach ($ReadmeName in @("readme.txt", "readme_jp.txt")) {
 Write-Host "Build completed: $ExecutablePath"
 Write-Host "Bundled JSON verification: passed ($($RequiredDataFiles.Count) files)"
 Write-Host "Portable correct_data.json: $PortableCorrectDataPath"
+Write-Host "Editable dictionaries: $PortableDictionaryRoot"

@@ -1,0 +1,213 @@
+{
+  "blocks.code": {
+    "create_code_block": "<!-- wp:code -->\n<pre class=\"wp-block-code\"><code>{safe_text}</code></pre>\n<!-- /wp:code -->",
+    "create_framed_code_html_frame_style": "background-color:#f2f2f2;border:1px solid #999999;border-radius:8px;padding:16px;margin:1.5em 0;max-width:100%;box-sizing:border-box;",
+    "create_framed_code_html_pre_style": "margin:0;overflow-x:auto;white-space:pre;font-family:monospace;font-size:18px;font-weight:700;line-height:1.7;color:#222222;background:transparent;border:0;padding:0;",
+    "create_framed_code_html_code_style": "font-family:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;white-space:inherit;color:inherit;background:transparent;padding:0;",
+    "create_framed_code_html": "<div style=\"{frame_style}\">\n<pre style=\"{pre_style}\"><code{language_class} style=\"{code_style}\">{safe_text}</code></pre>\n</div>",
+    "create_emphasis_code_block_style": "display:inline-block;border:1px solid #999;padding:16px;border-radius:8px;background-color:#f9f9f9;",
+    "create_emphasis_code_block": "<!-- wp:html -->\n<pre class=\"wp-block-code\" style=\"{style}\"><code>{safe_text}</code></pre>\n<!-- /wp:html -->",
+    "create_framed_code_html_2": " class=\"language-{value_1}\""
+  },
+  "blocks.embed": {
+    "create_embed_block": "<!-- wp:embed {attribute_text} -->\n<figure class=\"{class_text}\">\n<div class=\"wp-block-embed__wrapper\">\n{safe_url}\n</div>\n</figure>\n<!-- /wp:embed -->"
+  },
+  "blocks.heading": {
+    "create_heading_block": "<!-- wp:heading {block_attributes} -->\n<h{safe_level} class=\"wp-block-heading\"{anchor_html}>{safe_text}</h{safe_level}>\n<!-- /wp:heading -->",
+    "create_heading_block_anchor_html": " id=\"{value_1}\""
+  },
+  "blocks.html_block": {
+    "create_html_block": "<!-- wp:html -->\n{clean_html}\n<!-- /wp:html -->"
+  },
+  "blocks.image": {
+    "create_image_block": "<!-- wp:image {attribute_text} -->\n<figure class=\"wp-block-image\"><img src=\"{safe_src}\" alt=\"{safe_alt}\"/></figure>\n<!-- /wp:image -->"
+  },
+  "blocks.inline": {
+    "format_inline_text": "<br>",
+    "create_link_html": "<a href=\"{safe_url}\"{title_attribute}>{safe_label}</a>",
+    "replace_backticks_with_code_tag": "<code>{code_text}</code>",
+    "format_non_code_emphasis": "<strong>\\1</strong>",
+    "format_non_code_emphasis_2": "<strong>\\1</strong>",
+    "format_non_code_emphasis_3": "<em>\\1</em>",
+    "format_non_code_emphasis_4": "<s>\\1</s>",
+    "format_inline_text_2": "<img src=\"{value_1}\" alt=\"{value_2}\"/>",
+    "format_inline_text_3": "<a id=\"{value_1}\">{value_2}</a>",
+    "create_link_html_2": " title=\"{value_1}\""
+  },
+  "blocks.layout": {
+    "create_media_text_block": "<!-- wp:media-text {attribute_text} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"><img src=\"{safe_image}\" alt=\"{safe_alt}\"/></figure><div class=\"wp-block-media-text__content\">\n{content_html}\n</div></div>\n<!-- /wp:media-text -->",
+    "create_float_image_block": "<!-- wp:image {attribute_text} -->\n<figure class=\"wp-block-image align{safe_align}\"><img src=\"{safe_image}\" alt=\"{safe_alt}\" width=\"{safe_width}\"/></figure>\n<!-- /wp:image -->",
+    "create_image_columns_block": "\n</div>\n<!-- /wp:columns -->",
+    "create_card_columns_block": "\n</div>\n<!-- /wp:columns -->",
+    "create_image_columns_block_2": "<!-- wp:column -->\n<div class=\"wp-block-column\">\n{value_1}\n</div>\n<!-- /wp:column -->",
+    "create_image_columns_block_3": "<!-- wp:columns {attribute_text} -->\n<div class=\"wp-block-columns\">\n",
+    "create_cta_block": "<!-- wp:buttons -->\n<div class=\"wp-block-buttons\"><!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"{safe_url}\">{safe_button}</a></div><!-- /wp:button --></div>\n<!-- /wp:buttons -->",
+    "create_card_columns_block_2": "<!-- wp:columns {attribute_text} -->\n<div class=\"wp-block-columns\">\n",
+    "create_card_columns_block_3": "\n</div>\n<!-- /wp:column -->",
+    "create_card_columns_block_4": "<!-- wp:column -->\n<div class=\"wp-block-column\">\n"
+  },
+  "blocks.list_block": {
+    "create_list_block_list_html": "<{tag_name}{class_attribute}>\n{list_items}\n</{tag_name}>",
+    "create_list_block": "<li>{item}</li>",
+    "create_list_block_2": " class=\"wp-block-list\""
+  },
+  "blocks.media": {
+    "create_video_block": "<!-- wp:video {attribute_text} -->\n<figure class=\"wp-block-video\"><video controls src=\"{safe_src}\"></video></figure>\n<!-- /wp:video -->",
+    "create_audio_block": "<!-- wp:audio {attribute_text} -->\n<figure class=\"wp-block-audio\"><audio controls src=\"{safe_src}\"></audio></figure>\n<!-- /wp:audio -->",
+    "create_file_block": "<!-- wp:file {attribute_text} -->\n<div class=\"wp-block-file\"><a href=\"{safe_url}\">{safe_file_name}</a></div>\n<!-- /wp:file -->"
+  },
+  "blocks.paragraph": {
+    "create_paragraph_block": "<br>",
+    "create_paragraph_block_2": "<!-- wp:paragraph -->\n<p>{safe_text}</p>\n<!-- /wp:paragraph -->",
+    "create_paragraph_block_3": "<!-- wp:paragraph {attributes} -->\n<p id=\"{value_2}\">{safe_text}</p>\n<!-- /wp:paragraph -->"
+  },
+  "blocks.quote": {
+    "create_quote_block": "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\">\n<p>{safe_text}</p>\n</blockquote>\n<!-- /wp:quote -->"
+  },
+  "blocks.separator": {
+    "create_separator_block": "<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->"
+  },
+  "blocks.shortcode": {
+    "create_shortcode_block": "<!-- wp:shortcode -->\n{safe_shortcode}\n<!-- /wp:shortcode -->"
+  },
+  "blocks.spacer": {
+    "create_spacer_block": "<!-- wp:spacer {{\"height\":\"{safe_height}px\"}} -->\n<div style=\"height:{safe_height}px\" aria-hidden=\"true\" class=\"wp-block-spacer\"></div>\n<!-- /wp:spacer -->"
+  },
+  "converters.hi_security_filter": {
+    "convert_embed_block_to_link": "<!-- wp:paragraph -->\n<p><a href=\"{safe_url}\">{safe_url}</a></p>\n<!-- /wp:paragraph -->",
+    "normalize_heading_block": "<!-- wp:heading {encoded_attributes} -->\n<h{heading_level}{attrs}>{heading_text}</h{heading_level}>\n<!-- /wp:heading -->",
+    "create_separator_block": "<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->",
+    "convert_short_code_block_to_paragraph": "<!-- wp:paragraph -->\n<p>{value_1}</p>\n<!-- /wp:paragraph -->",
+    "apply_hi_security_filter": "\\1<br><br>\\2",
+    "convert_short_code_block_to_paragraph_2": "<code>{value_1}</code>",
+    "handle_endtag": "</{output_tag}>",
+    "handle_comment": "<!--{data}-->",
+    "handle_comment_2": "<!--{data}-->",
+    "handle_comment_3": "<!-- wp:html -->\n",
+    "handle_comment_4": "\n<!-- /wp:html -->",
+    "normalize_heading_attrs_new_class": "class=\"{value_1}\"",
+    "build_start_tag": "<{tag} {attr_text}>",
+    "normalize_heading_attrs": " class=\"wp-block-heading\"",
+    "normalize_heading_attrs_2": "{attrs} class=\"wp-block-heading\"",
+    "build_start_tag_2": "<{tag}>",
+    "convert_short_code_block_to_paragraph_3": "<br><br>"
+  },
+  "converters.markdown_it_converter": {
+    "render_paragraph": "<!-- wp:paragraph -->\n<p>{safe_html}</p>\n<!-- /wp:paragraph -->",
+    "render_heading": "<!-- wp:heading {attributes} -->\n<h{level} class=\"wp-block-heading\"{anchor_html}>{safe_html}</h{level}>\n<!-- /wp:heading -->",
+    "normalize_output_plain_start": "<!-- wp:paragraph -->\n<p>",
+    "normalize_output_plain_end": "</p>\n<!-- /wp:paragraph -->",
+    "render_block": "<!-- wp:quote -->\n{html}\n<!-- /wp:quote -->",
+    "render_paragraph_2": "<!-- wp:paragraph {attrs} -->\n<p id=\"{value_2}\">{safe_html}</p>\n<!-- /wp:paragraph -->",
+    "normalize_paragraph_breaks": "<br>\n",
+    "normalize_paragraph_breaks_2": "<br><br>",
+    "render_list": "</p>",
+    "render_block_2": "<blockquote>",
+    "render_block_3": "<blockquote class=\"wp-block-quote\">",
+    "render_paragraph_3": "<p{anchor_html}>{safe_html}</p>",
+    "render_paragraph_4": "<p>{safe_html}</p>",
+    "render_paragraph_5": "<br><br>",
+    "normalize_paragraph_breaks_3": "<br />\n",
+    "normalize_paragraph_breaks_4": "<br><br>",
+    "render_list_2": "<p>",
+    "render_list_3": "<ol",
+    "render_list_4": "<ul",
+    "normalize_output": "<br><br>\n",
+    "restore": "href=\"#{value_1}\"",
+    "render_heading_anchor_html": " id=\"{value_1}\"",
+    "render_paragraph_6": " id=\"{value_1}\"",
+    "render_list_5": "<{tag}>",
+    "render_list_6": "<{tag} class=\"wp-block-list\">"
+  },
+  "converters.markdown_role_markers": {
+    "render_role_style": "display:inline-block;color:{color};background-color:{background};border:1px solid {color};border-left:4px solid {color};border-radius:10px;padding:14px 16px;margin:1.5em 0;font-weight:bold;line-height:1.8;",
+    "render_role": "font-size:{font_size};",
+    "render_role_2": "<div style=\"{style}\">",
+    "render_role_3": "</div>",
+    "flush_indented": "<span style=\"display:inline-block;padding-left:{indent_width}ch;white-space:pre-wrap;\">{safe_text}</span>",
+    "append_text": "<br>",
+    "flush_paragraph": "<br>",
+    "flush_indented_2": "<br>"
+  },
+  "converters.markdown_specials": {
+    "render_legacy_line_break": "<br><br>"
+  },
+  "converters.text_converter": {
+    "fix_code_line": "{prefix}<code>{body}</code>",
+    "normalize_break_html": "<br>",
+    "fix_code_line_2": "{prefix}<code>{code_text}</code>{description_text}",
+    "fix_code_line_3": "{prefix}<code>{body}</code>{break_html}",
+    "normalize_break_html_2": "<br><br>",
+    "fix_common_inline_tag_mistakes": "\\1<code>\\2",
+    "fix_common_inline_tag_mistakes_2": "\\1\\2</strong>\\3",
+    "close_paragraph_before_separator": "</p>\\n<!-- /wp:paragraph -->\\n<!-- wp:separator -->\\n\\1",
+    "replace_bare_text": "<!-- wp:paragraph -->\n<p>{content}</p>\n<!-- /wp:paragraph -->",
+    "fix_code_line_4": "</code>",
+    "fix_code_line_5": "{prefix}<code>{code_text}</code>{description_text}{break_html}",
+    "fix_heading_start_line": "<!-- wp:heading {{\"level\":{level}}} -->",
+    "fix_code_line_6": "<code>",
+    "fix_code_line_7": "</code>",
+    "fix_code_line_8": "<code>"
+  },
+  "converters.wp_txt_converter": {
+    "create_explicit_paragraph_block": "<!-- wp:paragraph -->\n<p>{safe_text}</p>\n<!-- /wp:paragraph -->",
+    "create_explicit_html_block": "<!-- wp:html -->\n{value_1}\n<!-- /wp:html -->",
+    "create_box_block_style": "display:inline-block;border:1px solid #999;padding:16px;border-radius:8px;background-color:#f9f9f9;",
+    "create_box_block": "<!-- wp:html -->\n<div style=\"{style}\">{safe_text}</div>\n<!-- /wp:html -->",
+    "create_note_box_block_style": "display:inline-block;border-left:4px solid {border_color};padding:16px;background-color:{background_color};",
+    "create_note_box_block_html": "<div style=\"{style}\"><strong>{safe_label}</strong><br>{safe_text}</div>",
+    "create_note_box_block": "<!-- wp:html -->\n{html}\n<!-- /wp:html -->",
+    "create_image_row_block_html": "<div style=\"display:flex;gap:{safe_gap};align-items:flex-start;flex-wrap:wrap;\">\n{image_tags}\n</div>",
+    "create_image_row_block": "<!-- wp:html -->\n{html}\n<!-- /wp:html -->",
+    "create_safe_heading_block": "<!-- wp:heading {{\"level\":{level}}} -->\n<h{level} class=\"wp-block-heading\">{safe_text}</h{level}>\n<!-- /wp:heading -->",
+    "create_explicit_paragraph_block_2": "<br><br>",
+    "create_box_block_2": "<br><br>",
+    "format_box_text": "<br><br>",
+    "create_image_row_block_2": "<img src=\"{safe_src}\" alt=\"{safe_alt}\" style=\"max-width:100%;height:auto;\">",
+    "flush_paragraph": "<br>",
+    "create_explicit_paragraph_block_3": "<br>",
+    "create_box_block_3": "<br>",
+    "format_box_text_2": "<br>"
+  },
+  "rewrite_style": {
+    "create_heading_block": "<!-- wp:heading {encoded_attrs} -->\n<h{level}{attrs}>{text}</h{level}>\n<!-- /wp:heading -->",
+    "wrap_alphabet_word": "<code>{word}</code>",
+    "select_line_break": "<br>",
+    "replace_code": "<code>{code_text}</code>{description_text}",
+    "save_escaped_tag": "<code>{value_1}</code>",
+    "select_line_break_2": "<br><br>",
+    "text_after_last_code": "</code>",
+    "text_after_last_code_2": "</code>"
+  },
+  "markdown_tokens": {
+    "open": "<{tag}{attributes}>",
+    "close": "</{tag}>",
+    "void": "<{tag}{attributes}{slash}>",
+    "strong_open": "<strong{attributes}>",
+    "strong_close": "</strong>",
+    "em_open": "<em{attributes}>",
+    "em_close": "</em>",
+    "s_open": "<s{attributes}>",
+    "s_close": "</s>",
+    "link_open": "<a{attributes}>",
+    "link_close": "</a>",
+    "image": "<img{attributes}{slash}>",
+    "code_inline": "<code{attributes}>{content}</code>",
+    "hardbreak": "<br{slash}>\n"
+  },
+  "markdown_source": {
+    "link": "[{label}]({url}{title_part})",
+    "toc_link": "[{title}](#{anchor})",
+    "link_title": " \"{title}\"",
+    "strong": "**{text}**",
+    "emphasis": "*{text}*",
+    "heading": "{marks} {text}",
+    "list_item": "- {text}",
+    "table_row": "| {cells} |",
+    "table_cell_separator": " | ",
+    "table_separator_cell": "---",
+    "hardbreak": "  \n",
+    "tab": "\t",
+    "spacer": "[spacer:{height}]"
+  }
+}

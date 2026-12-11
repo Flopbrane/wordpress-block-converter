@@ -1,4 +1,5 @@
 """インラインテキストをWordPress Gutenberg向けHTMLに変換するモジュールです。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -8,34 +9,23 @@ from __future__ import annotations
 
 import re
 from html import escape
-from typing import LiteralString
+from typing import Any, LiteralString
 
 from blocks.anchor import is_valid_anchor
-
-MARKDOWN_LINK_START_PATTERN: re.Pattern[str] = re.compile(r"(?<!!)\[([^\]\n]+)\]\(")
-MARKDOWN_IMAGE_START_PATTERN: re.Pattern[str] = re.compile(r"!\[([^\]\n]*)\]\(")
-MARKDOWN_INLINE_TARGET_PATTERN: re.Pattern[str] = re.compile(
-    r"(?<!!)\[([^\]\n]+)\]\{#([^\s{}#]+)\}"
-)
-URL_PATTERN: re.Pattern[str] = re.compile(r"(?<![\"'=])\bhttps?://[^\s<]+")
-BOLD_PATTERN: re.Pattern[str] = re.compile(r"\*\*(.+?)\*\*")
-ITALIC_PATTERN: re.Pattern[str] = re.compile(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)")
-STRIKETHROUGH_PATTERN: re.Pattern[str] = re.compile(r"(?<!~)~~(?!~)(.+?)(?<!~)~~(?!~)")
-INLINE_CODE_PATTERN: re.Pattern[str] = re.compile(r"`([^`\n]+)`")
-PREWP_BOLD_PATTERN: re.Pattern[str] = re.compile(
-    r"\[(?:太字|Bold)](.+?)\[/(?:太字|Bold)]",
-    re.IGNORECASE,
-)
+from dictionaries.rule_loader import get_rule as _rule
+from dictionaries.rule_loader import render_template as _template
 
 
 def format_inline_text(
     text: str,
-    line_break_html: str = "<br>",
+    line_break_html: str | None = None,
     convert_inline_code: bool = False,
     convert_inline_anchor: bool = False,
     convert_inline_image: bool = False,
 ) -> str:
     """本文中の文字を安全に整形し、リンクをHTMLに変換します。"""
+    if line_break_html is None:
+        line_break_html = _template("blocks.inline", "format_inline_text")
     parts = []
     current_position = 0
 
@@ -44,7 +34,9 @@ def format_inline_text(
     code_ranges = _inline_code_ranges(text)
     inline_matches.extend(
         (match.start(), match.end(), "target", match.group(1), match.group(2))
-        for match in MARKDOWN_INLINE_TARGET_PATTERN.finditer(text)
+        for match in _rule("blocks.inline", "MARKDOWN_INLINE_TARGET_PATTERN").finditer(
+            text
+        )
         if not _is_inside_code(code_ranges, match.start())
         and not (match.start() > 0 and text[match.start() - 1] == "\\")
     )
@@ -59,15 +51,31 @@ def format_inline_text(
         )
         if kind == "image":
             parsed = _parse_link_destination(destination)
-            if convert_inline_image and parsed and _is_safe_markdown_image_url(parsed[0]):
+            if (
+                convert_inline_image
+                and parsed
+                and _is_safe_markdown_image_url(parsed[0])
+            ):
                 parts.append(
-                    f'<img src="{escape(parsed[0], quote=True)}" alt="{escape(label, quote=True)}"/>'
+                    _template(
+                        "blocks.inline",
+                        "format_inline_text_2",
+                        value_1=escape(parsed[0], quote=True),
+                        value_2=escape(label, quote=True),
+                    )
                 )
             else:
                 parts.append(escape(text[start:end]))
         elif kind == "target":
             if convert_inline_anchor and is_valid_anchor(destination):
-                parts.append(f'<a id="{escape(destination, quote=True)}">{escape(label)}</a>')
+                parts.append(
+                    _template(
+                        "blocks.inline",
+                        "format_inline_text_3",
+                        value_1=escape(destination, quote=True),
+                        value_2=escape(label),
+                    )
+                )
             else:
                 parts.append(escape(text[start:end]))
         else:
@@ -95,7 +103,9 @@ def has_inline_anchor(text: str) -> bool:
         is_valid_anchor(match.group(2))
         and not _is_inside_code(code_ranges, match.start())
         and not (match.start() > 0 and text[match.start() - 1] == "\\")
-        for match in MARKDOWN_INLINE_TARGET_PATTERN.finditer(text)
+        for match in _rule("blocks.inline", "MARKDOWN_INLINE_TARGET_PATTERN").finditer(
+            text
+        )
     )
 
 
@@ -113,7 +123,7 @@ def _find_markdown_links(text: str) -> list[tuple[int, int, str, str, str]]:
     links: list[tuple[int, int, str, str, str]] = []
     used_end = 0
     code_ranges = _inline_code_ranges(text)
-    for match in MARKDOWN_LINK_START_PATTERN.finditer(text):
+    for match in _rule("blocks.inline", "MARKDOWN_LINK_START_PATTERN").finditer(text):
         if (
             match.start() < used_end
             or _is_inside_code(code_ranges, match.start())
@@ -123,7 +133,9 @@ def _find_markdown_links(text: str) -> list[tuple[int, int, str, str, str]]:
         end = _find_link_end(text, match.end())
         if end is None:
             continue
-        links.append((match.start(), end, "link", match.group(1), text[match.end():end - 1]))
+        links.append(
+            (match.start(), end, "link", match.group(1), text[match.end() : end - 1])
+        )
         used_end = end
     return links
 
@@ -132,7 +144,7 @@ def _find_markdown_images(text: str) -> list[tuple[int, int, str, str, str]]:
     images: list[tuple[int, int, str, str, str]] = []
     used_end = 0
     code_ranges = _inline_code_ranges(text)
-    for match in MARKDOWN_IMAGE_START_PATTERN.finditer(text):
+    for match in _rule("blocks.inline", "MARKDOWN_IMAGE_START_PATTERN").finditer(text):
         if (
             match.start() < used_end
             or _is_inside_code(code_ranges, match.start())
@@ -142,13 +154,18 @@ def _find_markdown_images(text: str) -> list[tuple[int, int, str, str, str]]:
         end = _find_link_end(text, match.end())
         if end is None:
             continue
-        images.append((match.start(), end, "image", match.group(1), text[match.end():end - 1]))
+        images.append(
+            (match.start(), end, "image", match.group(1), text[match.end() : end - 1])
+        )
         used_end = end
     return images
 
 
 def _inline_code_ranges(text: str) -> list[tuple[int, int]]:
-    return [(match.start(), match.end()) for match in INLINE_CODE_PATTERN.finditer(text)]
+    return [
+        (match.start(), match.end())
+        for match in _rule("blocks.inline", "INLINE_CODE_PATTERN").finditer(text)
+    ]
 
 
 def _is_inside_code(ranges: list[tuple[int, int]], position: int) -> bool:
@@ -176,7 +193,9 @@ def _find_link_end(text: str, position: int) -> int | None:
 
 def _parse_link_destination(destination: str) -> tuple[str, str | None] | None:
     body = destination.strip()
-    title_match = re.fullmatch(r'(.+?)\s+"([^"\n]*)"', body)
+    title_match = re.fullmatch(
+        _rule("blocks.inline", "parse_link_destination_pattern_1"), body
+    )
     title = title_match.group(2) if title_match else None
     url = title_match.group(1) if title_match else body
     if url.startswith("<") and url.endswith(">"):
@@ -189,16 +208,28 @@ def _parse_link_destination(destination: str) -> tuple[str, str | None] | None:
 def _escape_and_link_urls(text: str, convert_inline_code: bool = False) -> str:
     safe_text: str = escape(text)
     safe_text = _format_emphasis(safe_text, convert_inline_code=convert_inline_code)
-    return URL_PATTERN.sub(
+    return _rule("blocks.inline", "URL_PATTERN").sub(
         lambda match: _create_link_html(match.group(0), match.group(0)), safe_text
-        )
+    )
 
 
 def _create_link_html(label: str, url: str, title: str | None = None) -> str:
     safe_label: str = escape(label.strip())
     safe_url: str = escape(url.strip(), quote=True)
-    title_attribute = f' title="{escape(title, quote=True)}"' if title is not None else ""
-    return f'<a href="{safe_url}"{title_attribute}>{safe_label}</a>'
+    title_attribute = (
+        _template(
+            "blocks.inline", "create_link_html_2", value_1=escape(title, quote=True)
+        )
+        if title is not None
+        else ""
+    )
+    return _template(
+        "blocks.inline",
+        "create_link_html",
+        safe_url=safe_url,
+        title_attribute=title_attribute,
+        safe_label=safe_label,
+    )
 
 
 def _is_safe_markdown_link_url(url: str) -> bool:
@@ -226,8 +257,10 @@ def _format_emphasis(text: str, convert_inline_code: bool = False) -> str:
         return _format_non_code_emphasis(text)
     parts: list[str] = []
     current_position = 0
-    for code_match in INLINE_CODE_PATTERN.finditer(text):
-        parts.append(_format_non_code_emphasis(text[current_position:code_match.start()]))
+    for code_match in _rule("blocks.inline", "INLINE_CODE_PATTERN").finditer(text):
+        parts.append(
+            _format_non_code_emphasis(text[current_position : code_match.start()])
+        )
         parts.append(_replace_backticks_with_code_tag(code_match))
         current_position = code_match.end()
     parts.append(_format_non_code_emphasis(text[current_position:]))
@@ -235,12 +268,27 @@ def _format_emphasis(text: str, convert_inline_code: bool = False) -> str:
 
 
 def _format_non_code_emphasis(text: str) -> str:
-    text = PREWP_BOLD_PATTERN.sub(r"<strong>\1</strong>", text)
-    text = BOLD_PATTERN.sub(r"<strong>\1</strong>", text)
-    text = ITALIC_PATTERN.sub(r"<em>\1</em>", text)
-    return STRIKETHROUGH_PATTERN.sub(r"<s>\1</s>", text)
+    text = _rule("blocks.inline", "PREWP_BOLD_PATTERN").sub(
+        _template("blocks.inline", "format_non_code_emphasis"), text
+    )
+    text = _rule("blocks.inline", "BOLD_PATTERN").sub(
+        _template("blocks.inline", "format_non_code_emphasis_2"), text
+    )
+    text = _rule("blocks.inline", "ITALIC_PATTERN").sub(
+        _template("blocks.inline", "format_non_code_emphasis_3"), text
+    )
+    return _rule("blocks.inline", "STRIKETHROUGH_PATTERN").sub(
+        _template("blocks.inline", "format_non_code_emphasis_4"), text
+    )
 
 
 def _replace_backticks_with_code_tag(code_match: re.Match[str]) -> str:
     code_text = code_match.group(1)
-    return f"<code>{code_text}</code>"
+    return _template(
+        "blocks.inline", "replace_backticks_with_code_tag", code_text=code_text
+    )
+
+
+def __getattr__(name: str) -> Any:
+    """JSONの変換辞書を読み込みます。"""
+    return _rule("blocks.inline", name)

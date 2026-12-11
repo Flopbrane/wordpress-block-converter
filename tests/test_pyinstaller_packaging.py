@@ -1,4 +1,5 @@
 """PyInstallerの辞書収録設定を確認するテストです。"""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,10 +13,13 @@ def test_spec_bundles_all_runtime_json_files() -> None:
     for relative_path in (
         "dictionaries/table_block_templates.json",
         "dictionaries/lint_reference.json",
+        "dictionaries/conversion_rules.json",
+        "dictionaries/block_templates.json",
         "correct_data.json",
     ):
         assert relative_path in spec_text
     assert "contents_directory='_internal'" in spec_text
+    assert "collect_submodules('blocks')" in spec_text
 
 
 def test_build_script_verifies_bundled_json_and_executable() -> None:
@@ -24,6 +28,10 @@ def test_build_script_verifies_bundled_json_and_executable() -> None:
     for required_text in (
         "table_block_templates.json",
         "lint_reference.json",
+        "conversion_rules.json",
+        "block_templates.json",
+        "ExistingDictionaryData",
+        "PortableDictionaryRoot",
         "correct_data.json",
         "ConvertFrom-Json",
         "Get-FileHash",
@@ -40,6 +48,8 @@ def test_runtime_json_files_are_valid() -> None:
     for relative_path in (
         Path("dictionaries/table_block_templates.json"),
         Path("dictionaries/lint_reference.json"),
+        Path("dictionaries/conversion_rules.json"),
+        Path("dictionaries/block_templates.json"),
         Path("correct_data.json"),
     ):
         load_file_path = PROJECT_ROOT / relative_path

@@ -1,4 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import collect_submodules
 
 
 a = Analysis(
@@ -8,9 +9,11 @@ a = Analysis(
     datas=[
         ('dictionaries/table_block_templates.json', 'dictionaries'),
         ('dictionaries/lint_reference.json', 'dictionaries'),
+        ('dictionaries/conversion_rules.json', 'dictionaries'),
+        ('dictionaries/block_templates.json', 'dictionaries'),
         ('correct_data.json', '.'),
     ],
-    hiddenimports=[],
+    hiddenimports=collect_submodules('blocks'),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

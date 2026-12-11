@@ -12,9 +12,9 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-from converters.document_converter import DOCUMENT_EXTENSIONS
-from dictionaries.hi_security_dict import HIGH_SECURITY_MODE, MIDDLE_MODE, NORMAL_MODE
-from file_checker import SUPPORTED_FILE_TYPES
+import converters.document_converter as document_converter_rules
+import dictionaries.hi_security_dict as hi_security_rules
+import file_checker as file_checker_rules
 from text_editor.main import run_text_editor
 
 
@@ -33,7 +33,7 @@ def run_gui(convert_file: Callable[[str | Path, str | Path, str, bool], None]) -
             if not load_file_paths:
                 load_file_paths = list(filedialog.askopenfilenames(
                     title="変換するファイルを選んでください（複数選択可）",
-                    filetypes=SUPPORTED_FILE_TYPES,
+                    filetypes=file_checker_rules.SUPPORTED_FILE_TYPES,
                     parent=root,
                 ))
                 if not load_file_paths:
@@ -41,7 +41,7 @@ def run_gui(convert_file: Callable[[str | Path, str | Path, str, bool], None]) -
                 save_directory = None
 
             load_file_path = load_file_paths.pop(0)
-            if Path(load_file_path).suffix.lower() in DOCUMENT_EXTENSIONS or (
+            if Path(load_file_path).suffix.lower() in document_converter_rules.DOCUMENT_EXTENSIONS or (
                 Path(load_file_path).suffix.lower() == ".txt" and _should_open_text_editor(root)
             ):
                 # 編集画面は別のTkウインドウを使うため、選択画面を閉じてから開く。
@@ -226,7 +226,7 @@ def show_conversion_complete_dialog(root: tk.Tk, save_file_path: str | Path) -> 
 
 def _select_mode_with_gui(root: tk.Tk) -> tuple[str, bool]:
     """GUIで変換モードを選びます。"""
-    selected_mode = tk.StringVar(value=NORMAL_MODE)
+    selected_mode = tk.StringVar(value=hi_security_rules.NORMAL_MODE)
     selected_repair_mode = tk.BooleanVar(value=False)
     result: dict[str, str | bool] = {"mode": "", "repair_mode": False}
 
@@ -250,19 +250,19 @@ def _select_mode_with_gui(root: tk.Tk) -> tuple[str, bool]:
         mode_window,
         text="Normal",
         variable=selected_mode,
-        value=NORMAL_MODE,
+        value=hi_security_rules.NORMAL_MODE,
     ).pack(padx=24, anchor="w")
     tk.Radiobutton(
         mode_window,
         text="Middle / 事業所WP向け",
         variable=selected_mode,
-        value=MIDDLE_MODE,
+        value=hi_security_rules.MIDDLE_MODE,
     ).pack(padx=24, anchor="w")
     tk.Radiobutton(
         mode_window,
         text="High-Security",
         variable=selected_mode,
-        value=HIGH_SECURITY_MODE,
+        value=hi_security_rules.HIGH_SECURITY_MODE,
     ).pack(padx=24, anchor="w")
 
     def decide_mode() -> None:

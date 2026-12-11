@@ -14,17 +14,11 @@ import argparse
 from collections.abc import Callable
 from pathlib import Path
 
-from converters.document_converter import (
-    DOCUMENT_EXTENSIONS,
-    convert_document_to_markdown,
-)
+import converters.document_converter as document_converter_rules
+import dictionaries.hi_security_dict as hi_security_rules
+from converters.document_converter import convert_document_to_markdown
 from converters.hi_security_filter import apply_hi_security_filter
-from dictionaries.hi_security_dict import (
-    CONVERSION_MODES,
-    NORMAL_MODE,
-    SAFE_CONVERSION_MODES,
-    normalize_conversion_mode,
-)
+from dictionaries.hi_security_dict import normalize_conversion_mode
 from file_checker import select_converter
 from gui_maker import run_gui
 from repair_mode import repair_wordpress_html
@@ -36,21 +30,21 @@ from text_editor.main import run_text_editor
 def convert_file(
     load_file_path: str | Path,
     save_file_path: str | Path,
-    mode: str = NORMAL_MODE,
+    mode: str = hi_security_rules.NORMAL_MODE,
     repair_mode: bool = False,
 ) -> None:
     """ファイルの拡張子に応じて、WordPress Gutenberg向けHTMLへ変換します。"""
     load_file_path = Path(load_file_path)
     save_file_path = Path(save_file_path)
 
-    if mode not in CONVERSION_MODES:
+    if mode not in hi_security_rules.CONVERSION_MODES:
         raise ValueError(f"対応していない変換モードです: {mode}")
     normalized_mode: str = normalize_conversion_mode(mode)
 
     if load_file_path.suffix.lower() == ".pdf":
         raise ValueError("PDF 本文の読み込みは今回の対象外です。")
 
-    if load_file_path.suffix.lower() in DOCUMENT_EXTENSIONS:
+    if load_file_path.suffix.lower() in document_converter_rules.DOCUMENT_EXTENSIONS:
         if repair_mode:
             raise ValueError("文書ファイルは修復モードでは使用できません。")
         if save_file_path.suffix.lower() not in {".md", ".markdown"}:
@@ -68,7 +62,7 @@ def convert_file(
 
     converter: Callable[[str], str] = select_converter(load_file_path, load_file)
     save_file: str = converter(load_file)
-    if normalized_mode in SAFE_CONVERSION_MODES:
+    if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
     save_file = apply_rewrite_style(save_file, normalized_mode)
 
@@ -78,16 +72,16 @@ def convert_file(
 def convert_text_content(
     load_file: str,
     load_file_path: str | Path = "article.prewp_txt",
-    mode: str = NORMAL_MODE,
+    mode: str = hi_security_rules.NORMAL_MODE,
 ) -> str:
     """保存前の文字列を、ファイルI/OなしでWordPress Gutenberg向けHTMLへ変換します。"""
-    if mode not in CONVERSION_MODES:
+    if mode not in hi_security_rules.CONVERSION_MODES:
         raise ValueError(f"対応していない変換モードです: {mode}")
     normalized_mode: str = normalize_conversion_mode(mode)
 
     converter: Callable[[str], str] = select_converter(load_file_path, load_file)
     save_file: str = converter(load_file)
-    if normalized_mode in SAFE_CONVERSION_MODES:
+    if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
     return apply_rewrite_style(save_file, normalized_mode)
 
@@ -101,8 +95,8 @@ def main() -> None:
     parser.add_argument("save_file_path", nargs="?", help="変換後HTMLを保存するパス")
     parser.add_argument(
         "--mode",
-        choices=CONVERSION_MODES,
-        default=NORMAL_MODE,
+        choices=hi_security_rules.CONVERSION_MODES,
+        default=hi_security_rules.NORMAL_MODE,
         help="変換モードを選びます",
     )
     parser.add_argument("--gui", action="store_true", help="ファイル選択画面で変換します")

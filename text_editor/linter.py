@@ -10,56 +10,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from dictionaries.wp_txt_dict import (
-    WP_TXT_BOLD_END,
-    WP_TXT_BOLD_END_EN,
-    WP_TXT_BOLD_START,
-    WP_TXT_BOLD_START_EN,
-    WP_TXT_BOX_END,
-    WP_TXT_BOX_END_EN,
-    WP_TXT_BOX_START,
-    WP_TXT_BOX_START_EN,
-    WP_TXT_CODE_END,
-    WP_TXT_CODE_END_EN,
-    WP_TXT_CODE_START,
-    WP_TXT_CODE_START_EN,
-    WP_TXT_EMPHASIS_CODE_END,
-    WP_TXT_EMPHASIS_CODE_END_EN,
-    WP_TXT_EMPHASIS_CODE_START,
-    WP_TXT_EMPHASIS_CODE_START_EN,
-    WP_TXT_HTML_END,
-    WP_TXT_HTML_EXEC_END,
-    WP_TXT_HTML_EXEC_START,
-    WP_TXT_HTML_START,
-    WP_TXT_IMAGE_ROW_END,
-    WP_TXT_IMAGE_ROW_END_EN,
-    WP_TXT_LIST_END,
-    WP_TXT_LIST_END_EN,
-    WP_TXT_LIST_START,
-    WP_TXT_LIST_START_EN,
-    WP_TXT_NOTICE_END,
-    WP_TXT_NOTICE_END_EN,
-    WP_TXT_NOTICE_START,
-    WP_TXT_NOTICE_START_EN,
-    WP_TXT_ORDERED_LIST_END,
-    WP_TXT_ORDERED_LIST_END_EN,
-    WP_TXT_ORDERED_LIST_START,
-    WP_TXT_ORDERED_LIST_START_EN,
-    WP_TXT_PARAGRAPH_END,
-    WP_TXT_PARAGRAPH_START,
-    WP_TXT_STEPS_END,
-    WP_TXT_STEPS_END_EN,
-    WP_TXT_STEPS_START,
-    WP_TXT_STEPS_START_EN,
-    WP_TXT_SUPPLEMENT_END,
-    WP_TXT_SUPPLEMENT_END_EN,
-    WP_TXT_SUPPLEMENT_START,
-    WP_TXT_SUPPLEMENT_START_EN,
-    WP_TXT_TABLE_END,
-    WP_TXT_TABLE_END_EN,
-    WP_TXT_TABLE_START,
-    WP_TXT_TABLE_START_EN,
-)
+import dictionaries.wp_txt_dict as wp_txt_rules
 
 LintLevel = Literal["error", "warning"]
 
@@ -102,67 +53,67 @@ class LintIssue:
 def lint_prewp_txt(load_file: str) -> list[LintIssue]:
     """prewp_txtのマーカー崩れを検出します。"""
     issues: list[LintIssue] = []
-    _check_marker_pair(load_file, WP_TXT_BOX_START, WP_TXT_BOX_END, "囲い込み", issues)
-    _check_marker_pair(load_file, WP_TXT_BOX_START_EN, WP_TXT_BOX_END_EN, "Box", issues)
-    _check_marker_pair(load_file, WP_TXT_BOLD_START, WP_TXT_BOLD_END, "太字", issues)
-    _check_marker_pair(load_file, WP_TXT_BOLD_START_EN, WP_TXT_BOLD_END_EN, "Bold", issues)
-    _check_marker_pair(load_file, WP_TXT_CODE_START, WP_TXT_CODE_END, "コード", issues)
-    _check_marker_pair(load_file, WP_TXT_CODE_START_EN, WP_TXT_CODE_END_EN, "Code", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_BOX_START, wp_txt_rules.WP_TXT_BOX_END, "囲い込み", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_BOX_START_EN, wp_txt_rules.WP_TXT_BOX_END_EN, "Box", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_BOLD_START, wp_txt_rules.WP_TXT_BOLD_END, "太字", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_BOLD_START_EN, wp_txt_rules.WP_TXT_BOLD_END_EN, "Bold", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_CODE_START, wp_txt_rules.WP_TXT_CODE_END, "コード", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_CODE_START_EN, wp_txt_rules.WP_TXT_CODE_END_EN, "Code", issues)
     _check_marker_pair(
         load_file,
-        WP_TXT_EMPHASIS_CODE_START,
-        WP_TXT_EMPHASIS_CODE_END,
+        wp_txt_rules.WP_TXT_EMPHASIS_CODE_START,
+        wp_txt_rules.WP_TXT_EMPHASIS_CODE_END,
         "強調コード",
         issues,
     )
     _check_marker_pair(
         load_file,
-        WP_TXT_EMPHASIS_CODE_START_EN,
-        WP_TXT_EMPHASIS_CODE_END_EN,
+        wp_txt_rules.WP_TXT_EMPHASIS_CODE_START_EN,
+        wp_txt_rules.WP_TXT_EMPHASIS_CODE_END_EN,
         "EmphasisCode",
         issues,
     )
-    _check_marker_pair(load_file, WP_TXT_LIST_START, WP_TXT_LIST_END, "リスト", issues)
-    _check_marker_pair(load_file, WP_TXT_LIST_START_EN, WP_TXT_LIST_END_EN, "List", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_LIST_START, wp_txt_rules.WP_TXT_LIST_END, "リスト", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_LIST_START_EN, wp_txt_rules.WP_TXT_LIST_END_EN, "List", issues)
     _check_marker_pair(
         load_file,
-        WP_TXT_ORDERED_LIST_START,
-        WP_TXT_ORDERED_LIST_END,
+        wp_txt_rules.WP_TXT_ORDERED_LIST_START,
+        wp_txt_rules.WP_TXT_ORDERED_LIST_END,
         "番号リスト",
         issues,
     )
     _check_marker_pair(
         load_file,
-        WP_TXT_ORDERED_LIST_START_EN,
-        WP_TXT_ORDERED_LIST_END_EN,
+        wp_txt_rules.WP_TXT_ORDERED_LIST_START_EN,
+        wp_txt_rules.WP_TXT_ORDERED_LIST_END_EN,
         "OrderedList",
         issues,
     )
     _check_marker_pair(
         load_file,
-        WP_TXT_PARAGRAPH_START,
-        WP_TXT_PARAGRAPH_END,
+        wp_txt_rules.WP_TXT_PARAGRAPH_START,
+        wp_txt_rules.WP_TXT_PARAGRAPH_END,
         "段落",
         issues,
     )
-    _check_marker_pair(load_file, WP_TXT_HTML_EXEC_START, WP_TXT_HTML_EXEC_END, "HTML", issues)
-    _check_marker_pair(load_file, WP_TXT_HTML_START, WP_TXT_HTML_END, "HTML", issues)
-    _check_marker_pair(load_file, WP_TXT_NOTICE_START, WP_TXT_NOTICE_END, "注意", issues)
-    _check_marker_pair(load_file, WP_TXT_NOTICE_START_EN, WP_TXT_NOTICE_END_EN, "Notice", issues)
-    _check_marker_pair(load_file, WP_TXT_SUPPLEMENT_START, WP_TXT_SUPPLEMENT_END, "補足", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_HTML_EXEC_START, wp_txt_rules.WP_TXT_HTML_EXEC_END, "HTML", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_HTML_START, wp_txt_rules.WP_TXT_HTML_END, "HTML", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_NOTICE_START, wp_txt_rules.WP_TXT_NOTICE_END, "注意", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_NOTICE_START_EN, wp_txt_rules.WP_TXT_NOTICE_END_EN, "Notice", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_SUPPLEMENT_START, wp_txt_rules.WP_TXT_SUPPLEMENT_END, "補足", issues)
     _check_marker_pair(
         load_file,
-        WP_TXT_SUPPLEMENT_START_EN,
-        WP_TXT_SUPPLEMENT_END_EN,
+        wp_txt_rules.WP_TXT_SUPPLEMENT_START_EN,
+        wp_txt_rules.WP_TXT_SUPPLEMENT_END_EN,
         "Supplement",
         issues,
     )
-    _check_marker_pair(load_file, WP_TXT_STEPS_START, WP_TXT_STEPS_END, "手順", issues)
-    _check_marker_pair(load_file, WP_TXT_STEPS_START_EN, WP_TXT_STEPS_END_EN, "Steps", issues)
-    _check_marker_pair(load_file, "[画像横並び:", WP_TXT_IMAGE_ROW_END, "画像横並び", issues)
-    _check_marker_pair(load_file, "[ImageRow:", WP_TXT_IMAGE_ROW_END_EN, "ImageRow", issues)
-    _check_marker_pair(load_file, WP_TXT_TABLE_START, WP_TXT_TABLE_END, "表", issues)
-    _check_marker_pair(load_file, WP_TXT_TABLE_START_EN, WP_TXT_TABLE_END_EN, "Table", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_STEPS_START, wp_txt_rules.WP_TXT_STEPS_END, "手順", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_STEPS_START_EN, wp_txt_rules.WP_TXT_STEPS_END_EN, "Steps", issues)
+    _check_marker_pair(load_file, "[画像横並び:", wp_txt_rules.WP_TXT_IMAGE_ROW_END, "画像横並び", issues)
+    _check_marker_pair(load_file, "[ImageRow:", wp_txt_rules.WP_TXT_IMAGE_ROW_END_EN, "ImageRow", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_TABLE_START, wp_txt_rules.WP_TXT_TABLE_END, "表", issues)
+    _check_marker_pair(load_file, wp_txt_rules.WP_TXT_TABLE_START_EN, wp_txt_rules.WP_TXT_TABLE_END_EN, "Table", issues)
     _check_empty_blocks(load_file, issues)
     _check_link_markers(load_file, issues)
     _check_image_markers(load_file, issues)
@@ -218,29 +169,29 @@ def _check_marker_pair(
 
 def _check_empty_blocks(load_file: str, issues: list[LintIssue]) -> None:
     for start_marker, end_marker, marker_name in (
-        (WP_TXT_CODE_START, WP_TXT_CODE_END, "コード"),
-        (WP_TXT_CODE_START_EN, WP_TXT_CODE_END_EN, "Code"),
-        (WP_TXT_BOX_START, WP_TXT_BOX_END, "囲い込み"),
-        (WP_TXT_BOX_START_EN, WP_TXT_BOX_END_EN, "Box"),
-        (WP_TXT_BOLD_START, WP_TXT_BOLD_END, "太字"),
-        (WP_TXT_BOLD_START_EN, WP_TXT_BOLD_END_EN, "Bold"),
-        (WP_TXT_EMPHASIS_CODE_START, WP_TXT_EMPHASIS_CODE_END, "強調コード"),
-        (WP_TXT_EMPHASIS_CODE_START_EN, WP_TXT_EMPHASIS_CODE_END_EN, "EmphasisCode"),
-        (WP_TXT_HTML_EXEC_START, WP_TXT_HTML_EXEC_END, "HTML"),
-        (WP_TXT_LIST_START, WP_TXT_LIST_END, "リスト"),
-        (WP_TXT_LIST_START_EN, WP_TXT_LIST_END_EN, "List"),
-        (WP_TXT_NOTICE_START, WP_TXT_NOTICE_END, "注意"),
-        (WP_TXT_NOTICE_START_EN, WP_TXT_NOTICE_END_EN, "Notice"),
-        (WP_TXT_ORDERED_LIST_START, WP_TXT_ORDERED_LIST_END, "番号リスト"),
-        (WP_TXT_ORDERED_LIST_START_EN, WP_TXT_ORDERED_LIST_END_EN, "OrderedList"),
-        (WP_TXT_PARAGRAPH_START, WP_TXT_PARAGRAPH_END, "段落"),
-        (WP_TXT_STEPS_START, WP_TXT_STEPS_END, "手順"),
-        (WP_TXT_STEPS_START_EN, WP_TXT_STEPS_END_EN, "Steps"),
-        (WP_TXT_SUPPLEMENT_START, WP_TXT_SUPPLEMENT_END, "補足"),
-        (WP_TXT_SUPPLEMENT_START_EN, WP_TXT_SUPPLEMENT_END_EN, "Supplement"),
-        (WP_TXT_HTML_START, WP_TXT_HTML_END, "HTML"),
-        (WP_TXT_TABLE_START, WP_TXT_TABLE_END, "表"),
-        (WP_TXT_TABLE_START_EN, WP_TXT_TABLE_END_EN, "Table"),
+        (wp_txt_rules.WP_TXT_CODE_START, wp_txt_rules.WP_TXT_CODE_END, "コード"),
+        (wp_txt_rules.WP_TXT_CODE_START_EN, wp_txt_rules.WP_TXT_CODE_END_EN, "Code"),
+        (wp_txt_rules.WP_TXT_BOX_START, wp_txt_rules.WP_TXT_BOX_END, "囲い込み"),
+        (wp_txt_rules.WP_TXT_BOX_START_EN, wp_txt_rules.WP_TXT_BOX_END_EN, "Box"),
+        (wp_txt_rules.WP_TXT_BOLD_START, wp_txt_rules.WP_TXT_BOLD_END, "太字"),
+        (wp_txt_rules.WP_TXT_BOLD_START_EN, wp_txt_rules.WP_TXT_BOLD_END_EN, "Bold"),
+        (wp_txt_rules.WP_TXT_EMPHASIS_CODE_START, wp_txt_rules.WP_TXT_EMPHASIS_CODE_END, "強調コード"),
+        (wp_txt_rules.WP_TXT_EMPHASIS_CODE_START_EN, wp_txt_rules.WP_TXT_EMPHASIS_CODE_END_EN, "EmphasisCode"),
+        (wp_txt_rules.WP_TXT_HTML_EXEC_START, wp_txt_rules.WP_TXT_HTML_EXEC_END, "HTML"),
+        (wp_txt_rules.WP_TXT_LIST_START, wp_txt_rules.WP_TXT_LIST_END, "リスト"),
+        (wp_txt_rules.WP_TXT_LIST_START_EN, wp_txt_rules.WP_TXT_LIST_END_EN, "List"),
+        (wp_txt_rules.WP_TXT_NOTICE_START, wp_txt_rules.WP_TXT_NOTICE_END, "注意"),
+        (wp_txt_rules.WP_TXT_NOTICE_START_EN, wp_txt_rules.WP_TXT_NOTICE_END_EN, "Notice"),
+        (wp_txt_rules.WP_TXT_ORDERED_LIST_START, wp_txt_rules.WP_TXT_ORDERED_LIST_END, "番号リスト"),
+        (wp_txt_rules.WP_TXT_ORDERED_LIST_START_EN, wp_txt_rules.WP_TXT_ORDERED_LIST_END_EN, "OrderedList"),
+        (wp_txt_rules.WP_TXT_PARAGRAPH_START, wp_txt_rules.WP_TXT_PARAGRAPH_END, "段落"),
+        (wp_txt_rules.WP_TXT_STEPS_START, wp_txt_rules.WP_TXT_STEPS_END, "手順"),
+        (wp_txt_rules.WP_TXT_STEPS_START_EN, wp_txt_rules.WP_TXT_STEPS_END_EN, "Steps"),
+        (wp_txt_rules.WP_TXT_SUPPLEMENT_START, wp_txt_rules.WP_TXT_SUPPLEMENT_END, "補足"),
+        (wp_txt_rules.WP_TXT_SUPPLEMENT_START_EN, wp_txt_rules.WP_TXT_SUPPLEMENT_END_EN, "Supplement"),
+        (wp_txt_rules.WP_TXT_HTML_START, wp_txt_rules.WP_TXT_HTML_END, "HTML"),
+        (wp_txt_rules.WP_TXT_TABLE_START, wp_txt_rules.WP_TXT_TABLE_END, "表"),
+        (wp_txt_rules.WP_TXT_TABLE_START_EN, wp_txt_rules.WP_TXT_TABLE_END_EN, "Table"),
     ):
         pattern = re.compile(
             rf"{re.escape(start_marker)}\s*{re.escape(end_marker)}",
@@ -330,7 +281,7 @@ def _check_spacer_markers(load_file: str, issues: list[LintIssue]) -> None:
 
 def _check_table_blocks(load_file: str, issues: list[LintIssue]) -> None:
     table_pattern = re.compile(
-        rf"{re.escape(WP_TXT_TABLE_START)}(.*?){re.escape(WP_TXT_TABLE_END)}",
+        rf"{re.escape(wp_txt_rules.WP_TXT_TABLE_START)}(.*?){re.escape(wp_txt_rules.WP_TXT_TABLE_END)}",
         re.DOTALL,
     )
     for table_match in table_pattern.finditer(load_file):

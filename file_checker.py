@@ -1,4 +1,5 @@
 """ファイル形式の確認とconverter選択を担当するモジュールです。"""
+
 #########################
 # Author: F.Kurokawa
 # Description:
@@ -8,11 +9,17 @@ from __future__ import annotations
 
 import csv
 import json
-import re
 from collections.abc import Callable
 from io import StringIO
 from pathlib import Path
+from typing import Any
 
+import dictionaries.html_dict as html_rules
+import dictionaries.json_dict as json_rules
+import dictionaries.markdown_dict as markdown_rules
+import dictionaries.separated_values_dict as separated_values_rules
+import dictionaries.text_dict as text_rules
+import dictionaries.wp_txt_dict as wp_txt_rules
 from converters.html_converter import (
     convert_html_to_gutenberg,
     convert_source_html_to_gutenberg,
@@ -23,61 +30,7 @@ from converters.separated_values_converter import convert_separated_values_to_gu
 from converters.text_converter import convert_text_to_gutenberg
 from converters.wordpress_block_migration import migrate_existing_wordpress_blocks
 from converters.wp_txt_converter import convert_wp_txt_to_gutenberg
-from dictionaries.html_dict import HTML_EXTENSIONS, HTML_SOURCE_EXTENSIONS
-from dictionaries.json_dict import JSON_EXTENSIONS
-from dictionaries.markdown_dict import MARKDOWN_EXTENSIONS
-from dictionaries.separated_values_dict import (
-    SEPARATED_VALUES_EXTENSIONS,
-    SNIFF_DELIMITERS,
-)
-from dictionaries.text_dict import TEXT_EXTENSIONS
-from dictionaries.wp_txt_dict import (
-    WP_TXT_BOX_START,
-    WP_TXT_BOX_START_EN,
-    WP_TXT_CODE_START,
-    WP_TXT_CODE_START_EN,
-    WP_TXT_EXTENSIONS,
-    WP_TXT_HEADING_PATTERN,
-    WP_TXT_HTML_EXEC_START,
-    WP_TXT_IMAGE_ROW_PATTERN,
-    WP_TXT_LIST_START,
-    WP_TXT_LIST_START_EN,
-    WP_TXT_NOTICE_START,
-    WP_TXT_NOTICE_START_EN,
-    WP_TXT_ORDERED_LIST_START,
-    WP_TXT_ORDERED_LIST_START_EN,
-    WP_TXT_STEPS_START,
-    WP_TXT_STEPS_START_EN,
-    WP_TXT_SUBHEADING_PATTERN,
-    WP_TXT_SUPPLEMENT_START,
-    WP_TXT_SUPPLEMENT_START_EN,
-    WP_TXT_TABLE_START,
-    WP_TXT_TABLE_START_EN,
-)
-
-SUPPORTED_FILE_PATTERN = (
-    "*.txt *.prewp_txt *.wp_txt *.wptxt *.md *.markdown *.rtf *.doc *.docx *.html *.htm "
-    "*.wp_html *.csv *.ssv *.tsv *.psv *.pipesv *.json"
-)
-SUPPORTED_FILE_TYPES: list[tuple[str, str]] = [
-    ("対応ファイル", SUPPORTED_FILE_PATTERN),
-    ("テキスト", "*.txt"),
-    ("マーカー付き平文", "*.prewp_txt *.wp_txt *.wptxt"),
-    ("Markdown", "*.md *.markdown"),
-    ("文書（Markdownで編集）", "*.rtf *.doc *.docx"),
-    ("HTML", "*.html *.htm *.wp_html"),
-    ("区切り値ファイル", "*.csv *.ssv *.tsv *.psv *.pipesv"),
-    ("JSON", "*.json"),
-    ("すべてのファイル", "*.*"),
-]
-
-WORDPRESS_BLOCK_START_PATTERN: re.Pattern[str] = re.compile(r"^\s*<!--\s*wp:", re.IGNORECASE)
-WORDPRESS_BLOCK_COMMENT_PATTERN: re.Pattern[str] = re.compile(r"<!--\s*/?wp:", re.IGNORECASE)
-HTML_DOCTYPE_PATTERN: re.Pattern[str] = re.compile(r"^\s*<!DOCTYPE\s+html\b", re.IGNORECASE)
-HTML_TAG_PATTERN: re.Pattern[str] = re.compile(r"<[a-zA-Z][a-zA-Z0-9:-]*(?:\s[^>]*)?>")
-MARKDOWN_HEADING_PATTERN: re.Pattern[str] = re.compile(r"^\s{0,3}#{1,6}\s+\S")
-CSV_MIN_COLUMNS = 2
-CSV_MIN_ROWS = 2
+from dictionaries.rule_loader import get_rule as _rule
 
 
 # pylint: disable-next=too-many-return-statements
@@ -87,11 +40,13 @@ def select_converter(
 ) -> Callable[[str], str]:
     """load_file_pathと内容から、適切なconverterを返します。"""
     file_extension: str = Path(load_file_path).suffix.lower()
-    if file_extension in WP_TXT_EXTENSIONS:
+    if file_extension in wp_txt_rules.WP_TXT_EXTENSIONS:
         return convert_wp_txt_to_gutenberg
-    if file_extension in HTML_SOURCE_EXTENSIONS:
+    if file_extension in html_rules.HTML_SOURCE_EXTENSIONS:
         return convert_source_html_to_gutenberg
-    if load_file is not None and _looks_like_existing_wordpress_html(load_file, file_extension):
+    if load_file is not None and _looks_like_existing_wordpress_html(
+        load_file, file_extension
+    ):
         return keep_existing_wordpress_html
     if load_file is not None:
         content_converter: Callable[[str], str] | None = _select_converter_by_content(
@@ -101,31 +56,30 @@ def select_converter(
         if content_converter is not None:
             return content_converter
 
-    if file_extension in TEXT_EXTENSIONS:
+    if file_extension in text_rules.TEXT_EXTENSIONS:
         return convert_text_to_gutenberg
-    if file_extension in MARKDOWN_EXTENSIONS:
+    if file_extension in markdown_rules.MARKDOWN_EXTENSIONS:
         return convert_markdown_to_gutenberg
-    if file_extension in HTML_EXTENSIONS:
+    if file_extension in html_rules.HTML_EXTENSIONS:
         return convert_html_to_gutenberg
-    if file_extension in JSON_EXTENSIONS:
+    if file_extension in json_rules.JSON_EXTENSIONS:
         return convert_json_to_gutenberg
-    if file_extension in SEPARATED_VALUES_EXTENSIONS:
+    if file_extension in separated_values_rules.SEPARATED_VALUES_EXTENSIONS:
         return lambda load_file_text: convert_separated_values_to_gutenberg(
             load_file_text,
             file_extension=file_extension,
         )
 
     supported_extensions: list[str] = sorted(
-        TEXT_EXTENSIONS |
-        WP_TXT_EXTENSIONS |
-        MARKDOWN_EXTENSIONS |
-        HTML_EXTENSIONS |
-        JSON_EXTENSIONS |
-        SEPARATED_VALUES_EXTENSIONS
+        text_rules.TEXT_EXTENSIONS
+        | wp_txt_rules.WP_TXT_EXTENSIONS
+        | markdown_rules.MARKDOWN_EXTENSIONS
+        | html_rules.HTML_EXTENSIONS
+        | json_rules.JSON_EXTENSIONS
+        | separated_values_rules.SEPARATED_VALUES_EXTENSIONS
     )
     raise ValueError(
-        "対応していないファイル形式です。"
-        f"対応拡張子: {', '.join(supported_extensions)}"
+        f"対応していないファイル形式です。対応拡張子: {', '.join(supported_extensions)}"
     )
 
 
@@ -150,7 +104,7 @@ def _select_converter_by_content(
     if _looks_like_wp_txt(load_file):
         return convert_wp_txt_to_gutenberg
     # 表だけの.mdはCSV/PSVに見えてもMarkdownの配置行を優先します。
-    if file_extension in MARKDOWN_EXTENSIONS:
+    if file_extension in markdown_rules.MARKDOWN_EXTENSIONS:
         return convert_markdown_to_gutenberg
     if _looks_like_separated_values(load_file):
         return lambda load_file_text: convert_separated_values_to_gutenberg(
@@ -163,28 +117,35 @@ def _select_converter_by_content(
 
 def _looks_like_existing_wordpress_html(load_file: str, file_extension: str) -> bool:
     first_line: str = _first_non_empty_line(load_file)
-    if first_line and WORDPRESS_BLOCK_START_PATTERN.search(first_line):
+    if first_line and _rule("file_checker", "WORDPRESS_BLOCK_START_PATTERN").search(
+        first_line
+    ):
         return True
 
     return file_extension == ".wp_html" and bool(
-        WORDPRESS_BLOCK_COMMENT_PATTERN.search(load_file)
+        _rule("file_checker", "WORDPRESS_BLOCK_COMMENT_PATTERN").search(load_file)
     )
 
 
 def _looks_like_markdown(load_file: str) -> bool:
     first_line = _first_non_empty_line(load_file)
-    return bool(first_line and MARKDOWN_HEADING_PATTERN.match(first_line))
+    return bool(
+        first_line
+        and _rule("file_checker", "MARKDOWN_HEADING_PATTERN").match(first_line)
+    )
 
 
 def _looks_like_html(load_file: str) -> bool:
-    if WORDPRESS_BLOCK_COMMENT_PATTERN.search(load_file):
+    if _rule("file_checker", "WORDPRESS_BLOCK_COMMENT_PATTERN").search(load_file):
         return False
 
     first_line = _first_non_empty_line(load_file)
-    if first_line and HTML_DOCTYPE_PATTERN.match(first_line):
+    if first_line and _rule("file_checker", "HTML_DOCTYPE_PATTERN").match(first_line):
         return True
 
-    return bool(HTML_TAG_PATTERN.search(_sample_text(load_file)))
+    return bool(
+        _rule("file_checker", "HTML_TAG_PATTERN").search(_sample_text(load_file))
+    )
 
 
 def _looks_like_json(load_file: str) -> bool:
@@ -204,31 +165,30 @@ def _looks_like_wp_txt(load_file: str) -> bool:
     for line in _non_empty_lines(load_file, limit=10):
         stripped_line = line.strip()
         if stripped_line in {
-            WP_TXT_CODE_START,
-            WP_TXT_CODE_START_EN,
-            WP_TXT_BOX_START,
-            WP_TXT_BOX_START_EN,
-            WP_TXT_HTML_EXEC_START,
-            WP_TXT_LIST_START,
-            WP_TXT_LIST_START_EN,
-            WP_TXT_NOTICE_START,
-            WP_TXT_NOTICE_START_EN,
-            WP_TXT_ORDERED_LIST_START,
-            WP_TXT_ORDERED_LIST_START_EN,
-            WP_TXT_STEPS_START,
-            WP_TXT_STEPS_START_EN,
-            WP_TXT_SUPPLEMENT_START,
-            WP_TXT_SUPPLEMENT_START_EN,
-            WP_TXT_TABLE_START,
-            WP_TXT_TABLE_START_EN,
+            wp_txt_rules.WP_TXT_CODE_START,
+            wp_txt_rules.WP_TXT_CODE_START_EN,
+            wp_txt_rules.WP_TXT_BOX_START,
+            wp_txt_rules.WP_TXT_BOX_START_EN,
+            wp_txt_rules.WP_TXT_HTML_EXEC_START,
+            wp_txt_rules.WP_TXT_LIST_START,
+            wp_txt_rules.WP_TXT_LIST_START_EN,
+            wp_txt_rules.WP_TXT_NOTICE_START,
+            wp_txt_rules.WP_TXT_NOTICE_START_EN,
+            wp_txt_rules.WP_TXT_ORDERED_LIST_START,
+            wp_txt_rules.WP_TXT_ORDERED_LIST_START_EN,
+            wp_txt_rules.WP_TXT_STEPS_START,
+            wp_txt_rules.WP_TXT_STEPS_START_EN,
+            wp_txt_rules.WP_TXT_SUPPLEMENT_START,
+            wp_txt_rules.WP_TXT_SUPPLEMENT_START_EN,
+            wp_txt_rules.WP_TXT_TABLE_START,
+            wp_txt_rules.WP_TXT_TABLE_START_EN,
         }:
             return True
-        if WP_TXT_IMAGE_ROW_PATTERN.match(stripped_line):
+        if wp_txt_rules.WP_TXT_IMAGE_ROW_PATTERN.match(stripped_line):
             return True
-        if (
-            WP_TXT_HEADING_PATTERN.match(stripped_line)
-            or WP_TXT_SUBHEADING_PATTERN.match(stripped_line)
-        ):
+        if wp_txt_rules.WP_TXT_HEADING_PATTERN.match(
+            stripped_line
+        ) or wp_txt_rules.WP_TXT_SUBHEADING_PATTERN.match(stripped_line):
             return True
 
     return False
@@ -236,22 +196,28 @@ def _looks_like_wp_txt(load_file: str) -> bool:
 
 def _looks_like_separated_values(load_file: str) -> bool:
     sample_lines = _non_empty_lines(load_file, limit=10)
-    if len(sample_lines) < CSV_MIN_ROWS:
+    if len(sample_lines) < _rule("file_checker", "CSV_MIN_ROWS"):
         return False
 
     sample = "\n".join(sample_lines)
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=SNIFF_DELIMITERS)
+        dialect = csv.Sniffer().sniff(
+            sample, delimiters=separated_values_rules.SNIFF_DELIMITERS
+        )
     except csv.Error:
         return False
 
     reader = csv.reader(StringIO(sample), delimiter=dialect.delimiter)
-    rows = [[cell.strip() for cell in row] for row in reader if any(cell.strip() for cell in row)]
-    if len(rows) < CSV_MIN_ROWS:
+    rows = [
+        [cell.strip() for cell in row]
+        for row in reader
+        if any(cell.strip() for cell in row)
+    ]
+    if len(rows) < _rule("file_checker", "CSV_MIN_ROWS"):
         return False
 
     first_width = len(rows[0])
-    if first_width < CSV_MIN_COLUMNS:
+    if first_width < _rule("file_checker", "CSV_MIN_COLUMNS"):
         return False
 
     return all(len(row) == first_width for row in rows[1:])
@@ -277,3 +243,8 @@ def _non_empty_lines(load_file: str, limit: int) -> list[str]:
 
 def _sample_text(load_file: str) -> str:
     return "\n".join(_non_empty_lines(load_file, limit=10))
+
+
+def __getattr__(name: str) -> Any:
+    """JSONの変換辞書を読み込みます。"""
+    return _rule("file_checker", name)

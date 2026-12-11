@@ -16,37 +16,13 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from .dictionaries.hi_security_dict import (
-        BLOCKED_ATTRIBUTES,
-        BLOCKED_TAGS,
-        BLOCKED_URL_PREFIXES,
-        NORMAL_MODE,
-        SAFE_CONVERSION_MODES,
-        normalize_conversion_mode,
-    )
-    from .dictionaries.html_dict import (
-        ALLOWED_HTML_TAGS,
-        DISPLAY_UNSTABLE_CLASS_KEYWORDS,
-        HTML_DIV_HTML_BLOCK_STYLE_KEYWORDS,
-        NON_NORMAL_UNSTABLE_CORE_BLOCKS,
-        WORDPRESS_CORE_BLOCKS,
-    )
+    import dictionaries.hi_security_dict as hi_security_rules
+    import dictionaries.html_dict as html_rules
+    from dictionaries.hi_security_dict import normalize_conversion_mode
 except ImportError:
-    from dictionaries.hi_security_dict import (
-        BLOCKED_ATTRIBUTES,
-        BLOCKED_TAGS,
-        BLOCKED_URL_PREFIXES,
-        NORMAL_MODE,
-        SAFE_CONVERSION_MODES,
-        normalize_conversion_mode,
-    )
-    from dictionaries.html_dict import (
-        ALLOWED_HTML_TAGS,
-        DISPLAY_UNSTABLE_CLASS_KEYWORDS,
-        HTML_DIV_HTML_BLOCK_STYLE_KEYWORDS,
-        NON_NORMAL_UNSTABLE_CORE_BLOCKS,
-        WORDPRESS_CORE_BLOCKS,
-    )
+    import dictionaries.hi_security_dict as hi_security_rules
+    import dictionaries.html_dict as html_rules
+    from dictionaries.hi_security_dict import normalize_conversion_mode
 
 
 @dataclass
@@ -118,8 +94,8 @@ STABLE_NESTED_BLOCK_PARENTS: set[str] = {
     "quote",
 }
 VOID_TAGS: set[str] = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta"}
-DEFAULT_WORDPRESS_CORE_BLOCKS: set[str] = set(WORDPRESS_CORE_BLOCKS)
-DEFAULT_HTML_TAGS: set[str] = ALLOWED_HTML_TAGS | {
+DEFAULT_WORDPRESS_CORE_BLOCKS: set[str] = set(html_rules.WORDPRESS_CORE_BLOCKS)
+DEFAULT_HTML_TAGS: set[str] = html_rules.ALLOWED_HTML_TAGS | {
     "abbr",
     "address",
     "article",
@@ -433,7 +409,7 @@ CSS_RESTRICTION_RULES: tuple[tuple[re.Pattern[str], str, str], ...] = (
 )
 
 
-def lint_wp_html(load_file: str, mode: str = NORMAL_MODE) -> list[LintIssue]:
+def lint_wp_html(load_file: str, mode: str = hi_security_rules.NORMAL_MODE) -> list[LintIssue]:
     """WordPress HTML文字列を検査して、問題一覧を返します。"""
     normalized_mode = normalize_conversion_mode(mode)
     issues: list[LintIssue] = []
@@ -453,7 +429,7 @@ def lint_css(load_file: str) -> list[LintIssue]:
 
 def lint_file(
     load_file_path: str | Path,
-    mode: str = NORMAL_MODE,
+    mode: str = hi_security_rules.NORMAL_MODE,
     input_type: str = INPUT_TYPE_AUTO,
 ) -> list[LintIssue]:
     """ファイルを読み込んで、入力種別に応じたlintを実行します。"""
@@ -473,8 +449,8 @@ def main() -> None:
     parser.add_argument("load_file_path", help="検査したい.wp_html、HTML、CSSファイルのパス")
     parser.add_argument(
         "--mode",
-        choices=(NORMAL_MODE, *SAFE_CONVERSION_MODES),
-        default=NORMAL_MODE,
+        choices=(hi_security_rules.NORMAL_MODE, *hi_security_rules.SAFE_CONVERSION_MODES),
+        default=hi_security_rules.NORMAL_MODE,
         help="想定する変換モードです。normalでは非normal向け表示警告を出しません。",
     )
     parser.add_argument(
@@ -499,7 +475,7 @@ def main() -> None:
 def _lint_block_comments(load_file: str, mode: str) -> list[LintIssue]:
     issues: list[LintIssue] = []
     block_stack: list[dict[str, str | int]] = []
-    should_lint_non_normal = mode in SAFE_CONVERSION_MODES
+    should_lint_non_normal = mode in hi_security_rules.SAFE_CONVERSION_MODES
 
     for line_number, line in enumerate(load_file.splitlines(), start=1):
         for block_match in BLOCK_COMMENT_PATTERN.finditer(line):
@@ -568,7 +544,7 @@ def _lint_non_normal_core_block(
     block_name: str,
     line_number: int,
 ) -> None:
-    block_rule = NON_NORMAL_UNSTABLE_CORE_BLOCKS.get(block_name)
+    block_rule = html_rules.NON_NORMAL_UNSTABLE_CORE_BLOCKS.get(block_name)
     if block_rule is None:
         return
 
@@ -1144,7 +1120,7 @@ class WpHtmlTagLintParser(HTMLParser):
 
     def __init__(self, mode: str) -> None:
         super().__init__(convert_charrefs=False)
-        self._should_lint_non_normal = mode in SAFE_CONVERSION_MODES
+        self._should_lint_non_normal = mode in hi_security_rules.SAFE_CONVERSION_MODES
         self.issues: list[LintIssue] = []
         self._open_tags: list[tuple[str, int]] = []
 
@@ -1246,7 +1222,7 @@ class WpHtmlTagLintParser(HTMLParser):
     def _lint_dangerous_tag(self, tag: str, line_number: int) -> None:
         if not self._should_lint_non_normal:
             return
-        if tag not in BLOCKED_TAGS:
+        if tag not in hi_security_rules.BLOCKED_TAGS:
             return
 
         self.issues.append(LintIssue(
@@ -1291,7 +1267,7 @@ class WpHtmlTagLintParser(HTMLParser):
             return
 
         for attr_name, attr_value in attrs.items():
-            if attr_name in BLOCKED_ATTRIBUTES:
+            if attr_name in hi_security_rules.BLOCKED_ATTRIBUTES:
                 self.issues.append(LintIssue(
                     line_number,
                     f"<{tag}> タグに危険または崩れやすい属性 {attr_name} があります。",
@@ -1323,7 +1299,7 @@ class WpHtmlTagLintParser(HTMLParser):
                 for class_name in re.split(r"\s+", class_value)
                 if class_name.strip()
             }
-            for keyword, reason in DISPLAY_UNSTABLE_CLASS_KEYWORDS.items():
+            for keyword, reason in html_rules.DISPLAY_UNSTABLE_CLASS_KEYWORDS.items():
                 if keyword not in class_names:
                     continue
                 self.issues.append(LintIssue(
@@ -1338,7 +1314,7 @@ class WpHtmlTagLintParser(HTMLParser):
             return
 
         if tag == "div" and any(
-            keyword in style_value for keyword in HTML_DIV_HTML_BLOCK_STYLE_KEYWORDS
+            keyword in style_value for keyword in html_rules.HTML_DIV_HTML_BLOCK_STYLE_KEYWORDS
         ):
             self.issues.append(LintIssue(
                 line_number,
@@ -1414,7 +1390,7 @@ class WpHtmlTagLintParser(HTMLParser):
 
 
 def _starts_with_blocked_url(url: str) -> bool:
-    return url.lower().strip().startswith(BLOCKED_URL_PREFIXES)
+    return url.lower().strip().startswith(hi_security_rules.BLOCKED_URL_PREFIXES)
 
 
 if __name__ == "__main__":

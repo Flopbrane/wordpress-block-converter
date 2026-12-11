@@ -8,12 +8,9 @@ from __future__ import annotations
 
 import re
 
+import dictionaries.hi_security_dict as hi_security_rules
 from converters.hi_security_filter import apply_hi_security_filter
-from dictionaries.hi_security_dict import (
-    NORMAL_MODE,
-    SAFE_CONVERSION_MODES,
-    normalize_conversion_mode,
-)
+from dictionaries.hi_security_dict import normalize_conversion_mode
 from rewrite_style import apply_rewrite_style
 
 WORDPRESS_BLOCK_COMMENT_PATTERN: re.Pattern[str] = re.compile(
@@ -45,12 +42,12 @@ UNCLOSED_STRONG_BEFORE_PARAGRAPH_END_PATTERN: re.Pattern[str] = re.compile(
 )
 
 
-def repair_wordpress_html(load_file: str, mode: str = NORMAL_MODE) -> str:
+def repair_wordpress_html(load_file: str, mode: str = hi_security_rules.NORMAL_MODE) -> str:
     """既存WPコードを、全体変換せずに修復します。"""
     normalized_mode = normalize_conversion_mode(mode)
     save_file = _repair_block_syntax(load_file)
 
-    if normalized_mode in SAFE_CONVERSION_MODES:
+    if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
 
     return apply_rewrite_style(save_file, normalized_mode)
