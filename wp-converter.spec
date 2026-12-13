@@ -1,16 +1,18 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_submodules
+from pathlib import Path
+
+dictionary_data = [
+    (str(load_file_path), 'dictionaries')
+    for load_file_path in sorted((Path(SPECPATH) / 'dictionaries').glob('*.json'))
+]
 
 
 a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[
-        ('dictionaries/table_block_templates.json', 'dictionaries'),
-        ('dictionaries/lint_reference.json', 'dictionaries'),
-        ('dictionaries/conversion_rules.json', 'dictionaries'),
-        ('dictionaries/block_templates.json', 'dictionaries'),
+    datas=dictionary_data + [
         ('correct_data.json', '.'),
     ],
     hiddenimports=collect_submodules('blocks'),

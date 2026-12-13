@@ -112,4 +112,4 @@ def test_pyinstaller_spec_packages_table_template_dictionary() -> None:
     """配布版にもテーブル辞書を同梱する設定を確認するテストです。"""
     spec_text = Path("wp-converter.spec").read_text(encoding="utf-8")
 
-    assert "dictionaries/table_block_templates.json" in spec_text
+    assert "dictionary_data" in spec_text and "glob('*.json')" in spec_text

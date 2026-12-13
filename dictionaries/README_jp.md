@@ -41,6 +41,8 @@ JSON内を次の名前で検索すると、該当項目を見つけられます�
 
 ## ひな型の例
 
+`render_role_style` では、`display:block;width:fit-content;` と `margin:1.5em auto;` で枠全体を中央配置します。`text-align:left;` は枠内の本文の左揃えです。`max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;` で長い本文が枠を押し広げにくくしています。
+
 `render_role_style` の `padding:14px 16px;` を `padding:8px 12px;` にすると、枠内の余白が変わります。`{color}` と `{background}` には、色の辞書から値が入ります。
 
 ひな型の `{safe_text}` や `{safe_html}` は、Pythonで安全に処理した本文を差し込む場所です。HTMLの引用符はJSON内で `\"`、改行は `\n` と書きます。文字としての波括弧は `{{` と `}}` にします。差し込み名にPython式を書くことはできません。
@@ -69,4 +71,10 @@ JSONではバックスラッシュを2個で書きます。括弧で取り出す
 
 ビルド後は、`wp-converter.exe` と同じ階層の `dictionaries` フォルダーにある3ファイルを編集します。このフォルダーがある場合、同梱の初期値より優先して読み込みます。必要なJSONが欠けていたらエラーにします。
 
-外部の `dictionaries` フォルダーがない配布形式では、`_internal/dictionaries` 内のJSONを使います。`build.ps1` は、再ビルド前に既存の外部辞書を控え、再ビルド後に戻します。既存辞書の編集は保持されるため、辞書の項目が将来増えた際は、新しい同梱辞書を参考に追加してください。
+外部の `dictionaries` フォルダーがない配布形式では、`_internal/dictionaries` 内のJSONを使います。
+
+`build.ps1` は `dictionaries` 内の全JSONを自動で同梱し、同梱後にJSONの構文とハッシュを確認します。通常の再ビルドでは、exeの隣の編集用辞書3ファイルも最新のソース辞書で更新し、ソースとのハッシュ一致を確認します。以前の編集用辞書はビルド前に `dist/dictionary-backups/日時/` へ保存するので、必要な編集を後から戻せます。`correct_data.json` の個人設定は従来どおり保持します。
+
+既存の編集用辞書をそのまま使う場合は `./build.ps1 -PreserveEditableDictionaries` を指定します。この場合、古い辞書の見た目が優先されるため、新しい中央配置などの変更は自動反映されません。
+
+ビルドせずに辞書の読み込みと一覧だけを確認する場合は `./build.ps1 -ValidateOnly` を使います。

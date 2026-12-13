@@ -120,7 +120,7 @@
     "render_list_6": "<{tag} class=\"wp-block-list\">"
   },
   "converters.markdown_role_markers": {
-    "render_role_style": "display:inline-block;color:{color};background-color:{background};border:1px solid {color};border-left:4px solid {color};border-radius:10px;padding:14px 16px;margin:1.5em 0;font-weight:bold;line-height:1.8;",
+    "render_role_style": "display:block;width:fit-content;max-width:100%;box-sizing:border-box;text-align:left;overflow-wrap:anywhere;color:{color};background-color:{background};border:1px solid {color};border-left:4px solid {color};border-radius:10px;padding:14px 16px;margin:1.5em auto;font-weight:bold;line-height:1.8;",
     "render_role": "font-size:{font_size};",
     "render_role_2": "<div style=\"{style}\">",
     "render_role_3": "</div>",

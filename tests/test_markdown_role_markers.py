@@ -22,7 +22,15 @@ def test_each_role_uses_its_own_colors_and_html_block(role: str) -> None:
     )
 
     assert save_file.count("<!-- wp:html -->") == 1
-    assert save_file.count('<div style="display:inline-block;') == 1
+    assert save_file.count('<div style="display:block;width:fit-content;') == 1
+    for declaration in (
+        "max-width:100%;",
+        "box-sizing:border-box;",
+        "margin:1.5em auto;",
+        "text-align:left;",
+        "overflow-wrap:anywhere;",
+    ):
+        assert declaration in save_file
     assert f"color:{color};background-color:{background};" in save_file
     assert (
         f"font-size:{font_size};" in save_file
@@ -315,7 +323,7 @@ def test_unfenced_info_groups_indented_sql_from_report() -> None:
 
     assert save_file.count("<!-- wp:html -->") == 1
     assert save_file.count("padding-left:4ch") == 1
-    assert save_file.count('<div style="display:inline-block;') == 1
+    assert save_file.count('<div style="display:block;width:fit-content;') == 1
     assert (
         'display:inline-block;padding-left:4ch;white-space:pre-wrap;">'
         "ID,\t\t-- 記事番号<br><br>"
@@ -346,7 +354,7 @@ def test_unfenced_indent_groups_by_width_and_keeps_inline_markup() -> None:
     assert "深い行<br>タブ行" in save_file
     assert '</span>\n<br>\n<span style="display:inline-block;' in save_file
     assert "<tag>" not in save_file
-    assert "display:block" not in save_file
+    assert '<span style="display:block' not in save_file
 
 
 def test_remaining_closing_fence_after_edit_reports_that_line() -> None:

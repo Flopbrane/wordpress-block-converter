@@ -1,5 +1,7 @@
 param(
-    [string]$PythonPath = ""
+    [string]$PythonPath = "",
+    [switch]$PreserveEditableDictionaries,
+    [switch]$ValidateOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,25 +14,18 @@ $PortableCorrectDataPath = Join-Path $DistRoot "correct_data.json"
 $ExistingCorrectDataBytes = $null
 $PortableDictionaryRoot = Join-Path $DistRoot "dictionaries"
 $EditableDictionaryNames = @("conversion_rules.json", "block_templates.json", "table_block_templates.json")
+$RequiredDictionaryNames = $EditableDictionaryNames + @("lint_reference.json")
 $ExistingDictionaryData = @{}
 
 $RequiredDataFiles = @(
-    @{
-        Source = Join-Path $ProjectRoot "dictionaries\table_block_templates.json"
-        Bundled = Join-Path $InternalRoot "dictionaries\table_block_templates.json"
-    },
-    @{
-        Source = Join-Path $ProjectRoot "dictionaries\lint_reference.json"
-        Bundled = Join-Path $InternalRoot "dictionaries\lint_reference.json"
-    },
-    @{
-        Source = Join-Path $ProjectRoot "dictionaries\conversion_rules.json"
-        Bundled = Join-Path $InternalRoot "dictionaries\conversion_rules.json"
-    },
-    @{
-        Source = Join-Path $ProjectRoot "dictionaries\block_templates.json"
-        Bundled = Join-Path $InternalRoot "dictionaries\block_templates.json"
-    },
+    foreach ($DictionaryFile in Get-ChildItem -LiteralPath (Join-Path $ProjectRoot "dictionaries") -Filter "*.json" -File) {
+        @{
+            Source = $DictionaryFile.FullName
+            Bundled = Join-Path (Join-Path $InternalRoot "dictionaries") $DictionaryFile.Name
+        }
+    }
+)
+$RequiredDataFiles += @(
     @{
         Source = Join-Path $ProjectRoot "correct_data.json"
         Bundled = Join-Path $InternalRoot "correct_data.json"
@@ -100,6 +95,19 @@ foreach ($DataFile in $RequiredDataFiles) {
     Assert-ValidJson -Path $DataFile.Source
 }
 
+foreach ($DictionaryName in $RequiredDictionaryNames) {
+    $DictionarySource = Join-Path (Join-Path $ProjectRoot "dictionaries") $DictionaryName
+    if (-not (Test-Path -LiteralPath $DictionarySource -PathType Leaf)) {
+        throw "Required dictionary source was not found: $DictionarySource"
+    }
+}
+
+if ($ValidateOnly) {
+    $RequiredDataFiles.Source | ForEach-Object { Write-Host "Validated JSON: $_" }
+    Write-Host "Build data validation: passed ($($RequiredDataFiles.Count) files)"
+    return
+}
+
 if (Test-Path -LiteralPath $PortableCorrectDataPath -PathType Leaf) {
     $ExistingCorrectDataBytes = [System.IO.File]::ReadAllBytes($PortableCorrectDataPath)
 }
@@ -110,6 +118,15 @@ foreach ($DictionaryName in $EditableDictionaryNames) {
         Assert-ValidJson -Path $ExistingDictionaryPath
         $ExistingDictionaryData[$DictionaryName] = [System.IO.File]::ReadAllBytes($ExistingDictionaryPath)
     }
+}
+
+if ($ExistingDictionaryData.Count -gt 0) {
+    $DictionaryBackupRoot = Join-Path $ProjectRoot ("dist\dictionary-backups\" + (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
+    $null = New-Item -ItemType Directory -Path $DictionaryBackupRoot -Force
+    foreach ($DictionaryName in $ExistingDictionaryData.Keys) {
+        [System.IO.File]::WriteAllBytes((Join-Path $DictionaryBackupRoot $DictionaryName), $ExistingDictionaryData[$DictionaryName])
+    }
+    Write-Host "Previous editable dictionaries backed up: $DictionaryBackupRoot"
 }
 
 $BuildPython = Resolve-BuildPython -RequestedPython $PythonPath
@@ -155,7 +172,7 @@ Assert-ValidJson -Path $PortableCorrectDataPath
 $null = New-Item -ItemType Directory -Path $PortableDictionaryRoot -Force
 foreach ($DictionaryName in $EditableDictionaryNames) {
     $PortableDictionaryPath = Join-Path $PortableDictionaryRoot $DictionaryName
-    if ($ExistingDictionaryData.ContainsKey($DictionaryName)) {
+    if ($PreserveEditableDictionaries -and $ExistingDictionaryData.ContainsKey($DictionaryName)) {
         [System.IO.File]::WriteAllBytes($PortableDictionaryPath, $ExistingDictionaryData[$DictionaryName])
     }
     else {
@@ -163,6 +180,12 @@ foreach ($DictionaryName in $EditableDictionaryNames) {
         Copy-Item -LiteralPath $DictionarySource -Destination $PortableDictionaryPath -Force
     }
     Assert-ValidJson -Path $PortableDictionaryPath
+    if (-not $PreserveEditableDictionaries) {
+        $DictionarySource = Join-Path (Join-Path $ProjectRoot "dictionaries") $DictionaryName
+        if ((Get-FileHash -LiteralPath $DictionarySource -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $PortableDictionaryPath -Algorithm SHA256).Hash) {
+            throw "Editable dictionary hash mismatch: $PortableDictionaryPath"
+        }
+    }
 }
 
 foreach ($ReadmeName in @("readme.txt", "readme_jp.txt")) {
