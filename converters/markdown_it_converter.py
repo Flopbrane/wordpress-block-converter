@@ -61,7 +61,15 @@ def convert_with_markdown_it(load_file: str) -> str:
     blocks = _collect_blocks(md.parse(source, env), layouts)
     blocks = _prepare_toc(blocks)
     rendered = [_render_block(block, md, env) for block in blocks]
-    return _normalize_output(rendered)
+    diagram_scripts: dict[str, None] = {}
+    for visual in _rule("blocks.code", "VISUAL_FENCES").values():
+        opening = _template("blocks.code", visual["open"])
+        if any(opening in block for block in rendered):
+            diagram_scripts[visual["script"]] = None
+    return _normalize_output(
+        rendered
+        + [create_html_block(_template("blocks.code", name)) for name in diagram_scripts]
+    )
 
 
 def _protect_layouts(load_file: str) -> tuple[str, dict[str, ParsedBlock]]:

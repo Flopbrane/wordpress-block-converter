@@ -21,6 +21,8 @@ JSON内を次の名前で検索すると、該当項目を見つけられます�
 | `@@@` のスペーサー高さ | `converters.markdown_role_markers` | `SPACER_HEIGHT` |
 | 枠本文の1回の改行 | `converters.markdown_role_markers` | `append_text`、`flush_paragraph`、`flush_indented_2`（ひな型側） |
 | フェンス付きコードの枠 | `blocks.code` | `create_framed_code_html_frame_style`、`create_framed_code_html_pre_style`、`create_framed_code_html_code_style`（ひな型側） |
+| Mermaidの図 | `blocks.code` | `mermaid_open`、`mermaid_close`、`mermaid_script`（ひな型側） |
+| SVG・GeoJSON・TopoJSON・ASCII STLの図 | `blocks.code` | `VISUAL_FENCES`（ルール側）と各 `*_open`・`*_script`（ひな型側） |
 | 通常のMarkdown本文 | `converters.markdown_it_converter` | `render_paragraph`（ひな型側） |
 | 標準Markdownの太字・リンク・インラインコード | `markdown_tokens` | `strong_open`、`link_open`、`code_inline`（ひな型側） |
 | WP-TXTの注意・補足枠 | `converters.wp_txt_converter` | `NOTE_BOX_STYLES` |

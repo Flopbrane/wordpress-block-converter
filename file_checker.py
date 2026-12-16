@@ -129,10 +129,11 @@ def _looks_like_existing_wordpress_html(load_file: str, file_extension: str) -> 
 
 def _looks_like_markdown(load_file: str) -> bool:
     first_line = _first_non_empty_line(load_file)
-    return bool(
-        first_line
-        and _rule("file_checker", "MARKDOWN_HEADING_PATTERN").match(first_line)
-    )
+    if first_line and _rule("file_checker", "MARKDOWN_HEADING_PATTERN").match(first_line):
+        return True
+    # フェンス内にあるSVGやHTMLタグで、原稿全体をHTMLと誤判定しない。
+    fence = _rule("converters.markdown_role_markers", "FENCE_PATTERN")
+    return any(fence.match(line.lstrip(" \t>")) for line in load_file.splitlines())
 
 
 def _looks_like_html(load_file: str) -> bool:

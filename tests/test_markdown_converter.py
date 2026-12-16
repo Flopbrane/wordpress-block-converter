@@ -6,7 +6,62 @@
 #########################
 from __future__ import annotations
 
+import re
+from html import unescape
+
 from converters.markdown_converter import convert_markdown_to_gutenberg
+from main import convert_text_content
+
+
+def test_mermaid_diagrams_share_one_loader_and_keep_source() -> None:
+    diagram = (
+        'flowchart TD\n\n  P["記事の表"] --> Q["公開済みの記事を選び、名前を調べる"]\n\n'
+        '  U["投稿者の表"] --> Q\n\n  Q --> R["記事タイトルと投稿者名の一覧"]'
+    )
+    sequence = "sequenceDiagram\n  Alice->>Bob: Hello"
+    load_file = (
+        f"```mermaid\n{diagram}\n```\n\n"
+        f"@@@INFO\n~~~Mermaid\n{sequence}\n~~~\n@@@END\n\n"
+        "```python\nprint('hello')\n```"
+    )
+
+    save_file = convert_markdown_to_gutenberg(load_file)
+    sources = re.findall(
+        r'<pre class="wpconv-mermaid"[^>]*>(.*?)</pre>', save_file, re.DOTALL
+    )
+    assert [unescape(source) for source in sources] == [diagram, sequence]
+    assert save_file.count('<script type="module">') == 1
+    assert 'class="language-python"' in save_file
+
+
+def test_mermaid_source_remains_in_safe_mode_without_scripts() -> None:
+    save_file = convert_text_content(
+        "```mermaid\nflowchart TD\n  A --> B\n```", "article.md", mode="high-security"
+    )
+
+    assert "flowchart TD\n  A --&gt; B" in save_file
+    assert "<script" not in save_file and "cdn.jsdelivr.net" not in save_file
+
+
+def test_visual_fences_keep_sources_and_share_the_map_loader() -> None:
+    diagrams = {
+        "svg": '<svg xmlns="http://www.w3.org/2000/svg"><title>円 &amp; 図</title><circle r="5"/></svg>',
+        "geojson": '{"type":"Point","coordinates":[133.92,34.66]}',
+        "topojson": '{"type":"Topology","objects":{"point":{"type":"Point","coordinates":[0,0]}},"arcs":[]}',
+        "stl": "solid demo\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid demo",
+    }
+    load_file = "\n\n".join(f"```{name}\n{source}\n```" for name, source in diagrams.items())
+
+    save_file = convert_text_content(load_file, "diagrams.md")
+    sources = re.findall(r'<pre class="wpconv-([^\"]+)"[^>]*>(.*?)</pre>', save_file, re.DOTALL)
+    assert {name: unescape(source) for name, source in sources} == diagrams
+    assert "<svg xmlns=" not in save_file
+    assert save_file.count('<script type="module">') == 3
+    assert save_file.count("d3-geo@") == 1
+
+    safe_file = convert_text_content(load_file, "diagrams.md", mode="high-security")
+    assert "<script" not in safe_file
+    assert "&lt;svg xmlns=" in safe_file and "solid demo" in safe_file
 
 
 def test_inline_word_target_uses_custom_html_and_keeps_exact_position() -> None:

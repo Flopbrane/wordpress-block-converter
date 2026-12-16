@@ -1549,6 +1549,33 @@
     }
   },
   "blocks.code": {
+    "VISUAL_FENCES": {
+      "mermaid": {
+        "open": "mermaid_open",
+        "close": "mermaid_close",
+        "script": "mermaid_script"
+      },
+      "svg": {
+        "open": "svg_open",
+        "close": "visual_close",
+        "script": "svg_script"
+      },
+      "geojson": {
+        "open": "geojson_open",
+        "close": "visual_close",
+        "script": "map_script"
+      },
+      "topojson": {
+        "open": "topojson_open",
+        "close": "visual_close",
+        "script": "map_script"
+      },
+      "stl": {
+        "open": "stl_open",
+        "close": "visual_close",
+        "script": "stl_script"
+      }
+    },
     "HTML_ENTITY_PATTERN": {
       "$type": "regex",
       "pattern": "&(?:#[0-9]+|#x[0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);",

@@ -68,6 +68,14 @@ def create_code_block(text: str) -> str:
 
 def create_framed_code_html(text: str, language: str = "") -> str:
     """コードの空白を守りながら、装飾したHTML枠を作ります。"""
+    visual = _rule("blocks.code", "VISUAL_FENCES").get(language.casefold())
+    if visual:
+        return (
+            _template("blocks.code", visual["open"])
+            + escape(text, quote=False)
+            + _template("blocks.code", visual["close"])
+        )
+
     safe_text = escape_code_text(text)
     language_class = (
         _template(
