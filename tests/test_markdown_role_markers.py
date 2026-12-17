@@ -24,16 +24,20 @@ def test_role_style_overrides_only_requested_defaults() -> None:
     assert "border-radius:10px;" in save_file
 
 
-def test_empty_style_is_accepted_on_all_marker_kinds() -> None:
+def test_empty_style_is_accepted_on_supported_marker_kinds() -> None:
     source = (
         '@@@INFO(style="")\n説明\n@@@END(style="")\n'
-        '@@@TOC(style="")\n## 見出し\n'
         '@@@TABLE(style="")\n| 項目 |\n| --- |\n| 値 |'
     )
     save_file = convert_markdown_to_gutenberg(source)
     assert "<table" in save_file
     assert "説明" in save_file
-    assert '<a href="#section-1">見出し</a>' in save_file
+
+
+@pytest.mark.parametrize("marker", ["@@@TOC", '@@@TOC(style="")'])
+def test_toc_shortcut_is_disabled(marker: str) -> None:
+    with pytest.raises(RoleMarkerError, match="未対応のマーカー"):
+        convert_markdown_to_gutenberg(f"{marker}\n## 見出し")
 
 
 def test_role_border_style_and_width_keep_other_defaults() -> None:
@@ -138,19 +142,17 @@ def test_each_role_uses_its_own_colors_and_html_block(role: str) -> None:
     assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
 
 
-def test_spacer_and_toc_use_existing_blocks() -> None:
+def test_spacer_uses_existing_block() -> None:
     save_file = convert_markdown_to_gutenberg(
-        "# 記事\n\n@@@TOC\n\n@@@\n\n## 章 {#section}\n\n本文"
+        "# 記事\n\n@@@\n\n## 章 {#section}\n\n本文"
     )
-    assert "[wpconv-toc]" not in save_file
-    assert 'href="#section"' in save_file
     assert '<!-- wp:spacer {"height":"25px"} -->' in save_file
     assert "@@@" not in save_file
 
 
 def test_adjacent_markers_remain_blocks_without_blank_lines() -> None:
     load_file = (
-        "# 記事\n@@@TOC\n@@@\n## 章\n本文1\n@@@\n本文2\n"
+        "# 記事\n@@@\n## 章\n本文1\n@@@\n本文2\n"
         "@@@INFO\n補足\n@@@END\n@@@\n次の段落"
     )
 
@@ -159,7 +161,7 @@ def test_adjacent_markers_remain_blocks_without_blank_lines() -> None:
     assert save_file.count('<!-- wp:spacer {"height":"25px"} -->') == 3
     assert "[spacer:25]" not in save_file
     assert "[wpconv-toc]" not in save_file
-    assert 'href="#section-1"' in save_file
+    assert '<h2 class="wp-block-heading"' in save_file
     assert "補足" in save_file
 
 
