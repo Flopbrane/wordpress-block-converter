@@ -100,6 +100,7 @@ def test_header_background_wins_over_column_background() -> None:
         '@@@INFO(style="unknown:1px")',
         '@@@INFO(style="padding:4px;padding:8px")',
         '@@@TABLE(style="tbody-stripe:red")',
+        '@@@TABLE(style="column-N-background-color:#112233")',
     ],
 )
 def test_invalid_styles_have_line_numbers(marker: str) -> None:
