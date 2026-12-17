@@ -604,6 +604,22 @@ Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**�
 | `@@@BOX` | 緑色の通常枠 |
 | `@@@TOC` | 既存の自動目次 `[wpconv-toc]` |
 
+囲み枠と表は、開始行に `style="..."` を付けると、その表または枠だけを装飾できます。省略した項目は既定値を使います。表の次の本文は空行なしでも表から分離します。
+
+```markdown
+@@@INFO(style="background-color:#E8F4FC;padding:18px")
+補足の文章
+@@@END
+
+@@@TABLE(style="out-border:2px solid #8097A5;in-border:1px solid #CCD8DF;header-background-color:#E8F4FC;tbody-stripe:#F8FFE6;column-2-font-weight:bold")
+| 項目 | 内容 |
+| --- | --- |
+| A | 説明 |
+ここから本文
+```
+
+`@@@TABLE` は直後の表一つに適用します。表専用項目は `out-border`、`in-border`、`header-border`、`header-font-weight`、`header-background-color`、`tbody-stripe`、`cell-padding`、`column-N-background-color`、`column-N-font-weight` です。`N` は1から始まる列番号です。指定可能な項目・値は `dictionaries/marker_style_schema.json` と `marker_style_spec.py` で検査します。Regex-Padにも同じ2ファイルを同梱しているため、構文を増やす際は両リポジトリを同期します。`@@@END` と `@@@TOC` には装飾指定を付けられません。
+
 装飾枠は `@@@種類` の次の行から本文を書き、最後に `@@@END` を単独行で置きます。本文は複数段落、太字、リンク、インラインコードに対応します。枠内でバッククォートまたはチルダのコードフェンスも使えます。コードは `<pre><code>` として出力し、字下げ、タブ、空行と言語名を保持します。フェンスのない本文では、行頭に半角スペースやタブがある行を字下げ幅ごとにまとめ、`span` の `padding-left` で表示します。行頭に `&#x20;` または `&#32;` を書いた場合も、半角スペース1個として数えます。枠内の文章には `<p>` や `wp:paragraph` を付けず、通常の改行を `<br>`、空行を追加の `<br>` として表示します。枠外に残った通常本文だけを段落ブロックに変換します。コードの空白を厳密に残したい場合はフェンスで囲んでください。
 
 ```markdown
