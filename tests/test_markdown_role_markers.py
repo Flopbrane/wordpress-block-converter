@@ -24,6 +24,16 @@ def test_role_style_overrides_only_requested_defaults() -> None:
     assert "border-radius:10px;" in save_file
 
 
+def test_role_border_style_and_width_keep_other_defaults() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        '@@@INFO(style="border-style:dashed;border-width:2px;border-left-width:4px;'
+        'line-height:1.8;font-size:inherit")\n説明\n@@@END'
+    )
+    assert "border-style:dashed;" in save_file
+    assert "border-width:2px;border-left-width:4px;" in save_file
+    assert "color:#24445C;background-color:#E8F4FC;" in save_file
+
+
 def test_table_style_and_following_paragraph_are_independent() -> None:
     load_file = (
         '@@@TABLE(style="out-border:2px solid #123456;in-border:1px solid #123456;'
