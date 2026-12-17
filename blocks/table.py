@@ -37,6 +37,7 @@ def create_table_block_from_rows(
     convert_inline_code: bool = False,
     alignments: list[str | None] | None = None,
     preserve_html: bool = False,
+    style_overrides: dict[str, str] | None = None,
 ) -> str:
     """Markdown・JSON・区切り値の行データをCustom HTMLの表へ変換します。"""
     sections: dict[str, list[list[dict[str, str]]]] = {
@@ -76,6 +77,7 @@ def create_table_block_from_rows(
         sections,
         convert_inline_code=convert_inline_code,
         preserve_html=preserve_html,
+        style_overrides=style_overrides,
     )
 
 
@@ -98,11 +100,15 @@ def _create_table_block_from_sections(
     preserve_html: bool = False,
     caption: str = "",
     fixed_layout: bool = True,
+    style_overrides: dict[str, str] | None = None,
 ) -> str:
     templates = load_table_templates()["standard_table"]
     table_open_key = "table_open" if fixed_layout else "table_open_auto_layout"
     custom_templates = load_table_templates()["custom_html"]
-    table_parts = [templates[table_open_key]]
+    table_open = templates[table_open_key]
+    if style_overrides and "out-border" in style_overrides:
+        table_open = table_open[:-2] + f'border:{style_overrides["out-border"]};">'
+    table_parts = [table_open]
 
     for section_name in ("head", "body", "foot"):
         rows = sections[section_name]
@@ -114,8 +120,11 @@ def _create_table_block_from_sections(
                 row,
                 convert_inline_code=convert_inline_code,
                 preserve_html=preserve_html,
+                style_overrides=style_overrides,
+                section_name=section_name,
+                row_index=row_index,
             )
-            for row in rows
+            for row_index, row in enumerate(rows)
         )
         table_parts.append(templates["section_close"][section_name])
 
@@ -208,10 +217,13 @@ def _create_row_html(
     *,
     convert_inline_code: bool = False,
     preserve_html: bool = False,
+    style_overrides: dict[str, str] | None = None,
+    section_name: str = "",
+    row_index: int = 0,
 ) -> str:
     templates = load_table_templates()["standard_table"]
     cells: list[str] = []
-    for cell in row:
+    for column_index, cell in enumerate(row, 1):
         content = (
             cell["content"]
             if preserve_html
@@ -220,12 +232,45 @@ def _create_row_html(
                 convert_inline_code=convert_inline_code,
             )
         )
+        extra_style = ""
+        if style_overrides:
+            for key, css_name in (("in-border", "border"), ("cell-padding", "padding")):
+                if key in style_overrides:
+                    extra_style += f"{css_name}:{style_overrides[key]};"
+            if section_name == "head":
+                for key, css_name in (
+                    (f"column-{column_index}-background-color", "background-color"),
+                    (f"column-{column_index}-font-weight", "font-weight"),
+                ):
+                    if key in style_overrides:
+                        extra_style += f"{css_name}:{style_overrides[key]};"
+                for key, css_name in (
+                    ("header-border", "border"),
+                    ("header-background-color", "background-color"),
+                    ("header-font-weight", "font-weight"),
+                ):
+                    if key in style_overrides:
+                        extra_style += f"{css_name}:{style_overrides[key]};"
+            elif (
+                section_name == "body"
+                and row_index % 2 == 1
+                and "tbody-stripe" in style_overrides
+            ):
+                extra_style += f"background-color:{style_overrides['tbody-stripe']};"
+            if section_name != "head":
+                for key, css_name in (
+                    (f"column-{column_index}-background-color", "background-color"),
+                    (f"column-{column_index}-font-weight", "font-weight"),
+                ):
+                    if key in style_overrides:
+                        extra_style += f"{css_name}:{style_overrides[key]};"
         cells.append(
             templates["cell"].format(
                 tag=cell["tag"],
                 attributes=cell["attributes"],
                 style=templates["cell_style"][cell["tag"]]
-                + f"text-align:{cell.get('alignment') or ('center' if cell['tag'] == 'th' else 'left')};",
+                + f"text-align:{cell.get('alignment') or ('center' if cell['tag'] == 'th' else 'left')};"
+                + extra_style,
                 content=content,
             )
         )

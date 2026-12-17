@@ -25,7 +25,7 @@ from blocks.inline import format_inline_text, has_inline_anchor, has_inline_imag
 from blocks.list_block import create_list_block, normalize_adjacent_list_blocks
 from converters.markdown_layout_converter import convert_markdown_layout_to_gutenberg
 from converters.markdown_renderer import EditableMarkdownRenderer
-from converters.markdown_role_markers import expand_role_markers
+from converters.markdown_role_markers import RoleMarkerError, expand_role_markers
 from converters.markdown_specials import (
     prepare_reference_links,
     render_legacy_line_break,
@@ -33,6 +33,7 @@ from converters.markdown_specials import (
 )
 from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.rule_loader import render_template as _template
+from marker_style_spec import MarkerStyleError, parse_marker
 
 
 @dataclass(frozen=True)
@@ -45,12 +46,16 @@ class ParsedBlock:
     lines: list[str] | None = None
     layout_name: str = ""
     anchor: str | None = None
+    styles: dict[str, str] | None = None
 
 
 def convert_with_markdown_it(load_file: str) -> str:
     """標準構文をライブラリ、独自構文をwp-convで処理します。"""
     prepared = expand_role_markers(prepare_reference_links(load_file))
+    prepared, styled_tables = _protect_styled_tables(prepared)
+    prepared = _separate_table_from_plain_text(prepared)
     source, layouts = _protect_layouts(prepared)
+    layouts.update(styled_tables)
     md = MarkdownIt(
         "commonmark",
         {"html": False, "breaks": True, "typographer": False},
@@ -68,8 +73,127 @@ def convert_with_markdown_it(load_file: str) -> str:
             diagram_scripts[visual["script"]] = None
     return _normalize_output(
         rendered
-        + [create_html_block(_template("blocks.code", name)) for name in diagram_scripts]
+        + [
+            create_html_block(_template("blocks.code", name))
+            for name in diagram_scripts
+        ]
     )
+
+
+def _protect_styled_tables(load_file: str) -> tuple[str, dict[str, ParsedBlock]]:
+    """指定された表一つをMarkdown解析から保護し、指定を表に結び付けます。"""
+    lines = load_file.splitlines()
+    output: list[str] = []
+    tables: dict[str, ParsedBlock] = {}
+    fence: str | None = None
+    in_layout = False
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        stripped = line.strip()
+        fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if fence is not None:
+            output.append(line)
+            if (
+                fence_match
+                and fence_match.group(1)[0] == fence[0]
+                and len(fence_match.group(1)) >= len(fence)
+                and not stripped[len(fence_match.group(1)) :].strip()
+            ):
+                fence = None
+            index += 1
+            continue
+        if fence_match:
+            fence = fence_match.group(1)
+            output.append(line)
+            index += 1
+            continue
+        if stripped.startswith(":::"):
+            in_layout = not in_layout
+        if in_layout or not stripped.startswith("@@@TABLE"):
+            output.append(line)
+            index += 1
+            continue
+        try:
+            parsed = parse_marker(stripped)
+        except MarkerStyleError as error:
+            raise RoleMarkerError(index + 1, str(error)) from error
+        if parsed is None or parsed[0] != "TABLE":
+            output.append(line)
+            index += 1
+            continue
+        start = index + 1
+        while start < len(lines) and not lines[start].strip():
+            start += 1
+        end = start
+        while end < len(lines) and re.fullmatch(r"[ \t]*\|.*\|[ \t]*", lines[end]):
+            end += 1
+        if end - start < 2:
+            raise RoleMarkerError(
+                index + 1, "@@@TABLE の直後に表の見出し行と区切り行が必要です。"
+            )
+        if not re.fullmatch(
+            r"[ \t]*\|[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|[ \t]*",
+            lines[start + 1],
+        ):
+            raise RoleMarkerError(index + 1, "@@@TABLE の表に区切り行がありません。")
+        key = f"WPCONVTABLEPLACEHOLDER{len(tables):06d}"
+        while key in load_file:
+            key += "X"
+        tables[key] = ParsedBlock(
+            "styled_table", [], lines=lines[start:end], styles=parsed[1]
+        )
+        output.extend(["", key, ""])
+        index = end
+    return "\n".join(output), tables
+
+
+def _separate_table_from_plain_text(load_file: str) -> str:
+    """両端に | のある表の後続本文を、空行なしでも別ブロックにします。"""
+    lines = load_file.splitlines()
+    result: list[str] = []
+    fence: str | None = None
+    in_layout = False
+    row = re.compile(r"[ \t]*\|.*\|[ \t]*\Z")
+    divider = re.compile(
+        r"[ \t]*\|[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|[ \t]*\Z"
+    )
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        stripped = line.strip()
+        fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if fence is not None:
+            result.append(line)
+            if (
+                fence_match
+                and fence_match.group(1)[0] == fence[0]
+                and len(fence_match.group(1)) >= len(fence)
+                and not stripped[len(fence_match.group(1)) :].strip()
+            ):
+                fence = None
+            index += 1
+            continue
+        if fence_match:
+            fence = fence_match.group(1)
+        if stripped.startswith(":::"):
+            in_layout = not in_layout
+        if (
+            not fence
+            and not in_layout
+            and index + 1 < len(lines)
+            and row.fullmatch(line)
+            and divider.fullmatch(lines[index + 1])
+        ):
+            while index < len(lines) and row.fullmatch(lines[index]):
+                result.append(lines[index])
+                index += 1
+            if index < len(lines) and lines[index].strip():
+                result.append("")
+            continue
+        result.append(line)
+        index += 1
+    return "\n".join(result)
 
 
 def _protect_layouts(load_file: str) -> tuple[str, dict[str, ParsedBlock]]:
@@ -266,6 +390,12 @@ def _render_block(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> st
         return convert_markdown_layout_to_gutenberg(block.layout_name, lines)
     if block.kind == "toc":
         return create_list_block(block.lines or [], convert_inline_code=True)
+    if block.kind == "styled_table":
+        table_source = "\n".join(block.lines or [])
+        table_blocks = _collect_blocks(md.parse(table_source, env), {})
+        if len(table_blocks) != 1 or table_blocks[0].kind != "table_open":
+            raise ValueError("@@@TABLE の直後に正しいMarkdown表が必要です。")
+        return _render_table(table_blocks[0], md, env, block.styles)
     if block.kind == "paragraph_open":
         return _render_paragraph(block, md, env)
     if block.kind == "heading_open":
@@ -439,7 +569,12 @@ def _render_list(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> str
     return create_html_block(html)
 
 
-def _render_table(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> str:
+def _render_table(
+    block: ParsedBlock,
+    md: MarkdownIt,
+    env: dict[str, Any],
+    styles: dict[str, str] | None = None,
+) -> str:
     headers: list[str] = []
     rows: list[list[str]] = []
     alignments: list[str | None] = []
@@ -473,7 +608,9 @@ def _render_table(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -> st
             elif in_body:
                 rows.append(row)
     table_converter = markdown_rules.MARKDOWN_TABLE_RULE["converter"]
-    return table_converter(headers, rows, alignments=alignments, preserve_html=True)
+    return table_converter(
+        headers, rows, alignments=alignments, preserve_html=True, style_overrides=styles
+    )
 
 
 def _normalize_output(rendered: list[str]) -> str:
