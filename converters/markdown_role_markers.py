@@ -62,7 +62,14 @@ def expand_role_markers(load_file: str) -> str:
                 role_fence_start = line_number
                 role_lines.append(line)
                 continue
-            if marker == _rule("converters.markdown_role_markers", "END_MARKER"):
+            if marker.startswith("@@@END"):
+                try:
+                    end_marker = parse_marker(marker)
+                except MarkerStyleError as error:
+                    raise RoleMarkerError(line_number, str(error)) from error
+            else:
+                end_marker = None
+            if end_marker is not None and end_marker[0] == "END":
                 if not any(part.strip() for part in role_lines):
                     raise RoleMarkerError(
                         role_start,
@@ -119,11 +126,11 @@ def expand_role_markers(load_file: str) -> str:
                     height=_rule("converters.markdown_role_markers", "SPACER_HEIGHT"),
                 )
             )
-        elif marker == _rule("converters.markdown_role_markers", "TOC_MARKER"):
+        elif parsed is not None and parsed[0] == "TOC":
             output.append(_rule("converters.markdown_role_markers", "TOC_PLACEHOLDER"))
         elif parsed is not None and parsed[0] == "TABLE":
             output.append(line)
-        elif marker == _rule("converters.markdown_role_markers", "END_MARKER"):
+        elif parsed is not None and parsed[0] == "END":
             raise RoleMarkerError(
                 line_number, "対応する開始マーカーがない @@@END です。"
             )
