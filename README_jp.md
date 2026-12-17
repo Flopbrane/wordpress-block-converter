@@ -591,7 +591,7 @@ wp-convが生成する `@@@` 装飾枠、PRE-WPの囲い込み・注意・補足
 
 Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**で記入します。wp-convでWordPress HTMLへ変換するときに自動展開します。
 
-`@@@` や `@@@TOC` の前後に空行は不要です。本文や見出しと隣接していても、変換前に単独ブロックとして区切ります。
+有効な `@@@` マーカーの前後に空行は不要です。本文や見出しと隣接していても、変換前に単独ブロックとして区切ります。
 
 | マーカー | 変換結果 |
 | --- | --- |
@@ -602,7 +602,8 @@ Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**�
 | `@@@CAUTION` | オレンジ色の注意枠 |
 | `@@@WARNING` | 赤色の最重要事項枠 |
 | `@@@BOX` | 緑色の通常枠 |
-| `@@@TOC` | 既存の自動目次 `[wpconv-toc]` |
+
+`@@@TOC` は使用を停止しました。目次はRegex-Padの目次作成機能で生成してください。既存の `[wpconv-toc]` は引き続き利用できます。
 
 囲み枠と表は、開始行に `style="..."` を付けると、その表または枠だけを装飾できます。省略した項目は既定値を使います。表の次の本文は空行なしでも表から分離します。
 
@@ -618,7 +619,7 @@ Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**�
 ここから本文
 ```
 
-`@@@TABLE` は直後の表一つに適用します。表専用項目は `out-border`、`in-border`、`header-border`、`header-font-weight`、`header-background-color`、`tbody-stripe`、`cell-padding`、`column-N-background-color`、`column-N-font-weight` です。`N` は1から始まる列番号です。指定可能な項目・値は `dictionaries/marker_style_schema.json` と `marker_style_spec.py` で検査します。Regex-Padにも同じ2ファイルを同梱しているため、構文を増やす際は両リポジトリを同期します。`@@@END` と `@@@TOC` には装飾指定を付けられません。
+`@@@TABLE` は直後の表一つに適用します。表専用項目は `out-border`、`in-border`、`header-border`、`header-font-weight`、`header-background-color`、`tbody-stripe`、`cell-padding`、`column-N-background-color`、`column-N-font-weight` です。`N` は1から始まる列番号です。指定可能な項目・値は `dictionaries/marker_style_schema.json` と `marker_style_spec.py` で検査します。Regex-Padにも同じ2ファイルを同梱しているため、構文を増やす際は両リポジトリを同期します。`@@@END` に `style` は不要です。空の `style=""` は許容しますが、装飾は開始マーカー側に書きます。
 
 Regex-Padの挿入メニューから `@@@INFO` などを入れると、変更可能な囲み枠の項目が `style="..."` に全て表示されます。使わない項目を消すと、この枠の既定値を使います。`border-style` は `solid`（実線）、`dashed`（破線）、`dotted`（点線）、`double`（二重線）から選べます。
 
