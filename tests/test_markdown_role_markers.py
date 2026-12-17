@@ -24,6 +24,18 @@ def test_role_style_overrides_only_requested_defaults() -> None:
     assert "border-radius:10px;" in save_file
 
 
+def test_empty_style_is_accepted_on_all_marker_kinds() -> None:
+    source = (
+        '@@@INFO(style="")\n説明\n@@@END(style="")\n'
+        '@@@TOC(style="")\n## 見出し\n'
+        '@@@TABLE(style="")\n| 項目 |\n| --- |\n| 値 |'
+    )
+    save_file = convert_markdown_to_gutenberg(source)
+    assert "<table" in save_file
+    assert "説明" in save_file
+    assert '<a href="#section-1">見出し</a>' in save_file
+
+
 def test_role_border_style_and_width_keep_other_defaults() -> None:
     save_file = convert_markdown_to_gutenberg(
         '@@@INFO(style="border-style:dashed;border-width:2px;border-left-width:4px;'
