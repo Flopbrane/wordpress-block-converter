@@ -126,8 +126,6 @@ def expand_role_markers(load_file: str) -> str:
                     height=_rule("converters.markdown_role_markers", "SPACER_HEIGHT"),
                 )
             )
-        elif parsed is not None and parsed[0] == "TOC":
-            output.append(_rule("converters.markdown_role_markers", "TOC_PLACEHOLDER"))
         elif parsed is not None and parsed[0] == "TABLE":
             output.append(line)
         elif parsed is not None and parsed[0] == "END":
