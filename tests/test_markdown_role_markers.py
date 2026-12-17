@@ -14,6 +14,65 @@ from main import convert_file
 from text_editor.markdown_linter import lint_markdown
 
 
+def test_role_style_overrides_only_requested_defaults() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        '@@@INFO(style="background-color:#AABBCC;padding:18px")\n説明\n@@@END'
+    )
+    assert "background-color:#AABBCC;" in save_file
+    assert "padding:18px;" in save_file
+    assert "color:#24445C;" in save_file
+    assert "border-radius:10px;" in save_file
+
+
+def test_table_style_and_following_paragraph_are_independent() -> None:
+    load_file = (
+        '@@@TABLE(style="out-border:2px solid #123456;in-border:1px solid #123456;'
+        'tbody-stripe:#F8FFE6;column-2-background-color:#D7FEF8;column-2-font-weight:bold")\n'
+        "| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | **強調** |\n本文"
+    )
+    save_file = convert_markdown_to_gutenberg(load_file)
+    assert "border:2px solid #123456;" in save_file
+    assert "border:1px solid #123456;" in save_file
+    assert "background-color:#F8FFE6;" in save_file
+    assert "background-color:#D7FEF8;font-weight:bold;" in save_file
+    assert "<strong>強調</strong>" in save_file
+    assert "<p>本文</p>" in save_file
+    assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
+
+
+def test_plain_table_stops_at_next_unmarked_text_line() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        "| A | B |\n| --- | --- |\n| 1 | 2 |\n本文"
+    )
+    assert "<p>本文</p>" in save_file
+    assert "本文</td>" not in save_file
+
+
+def test_one_column_styled_table_is_valid() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        '@@@TABLE(style="tbody-stripe:#F8FFE6")\n| 項目 |\n| --- |\n| A |\n本文'
+    )
+    assert "<p>本文</p>" in save_file
+    assert "<th " in save_file
+
+
+@pytest.mark.parametrize(
+    "marker",
+    [
+        '@@@INFO(style="padding:wrong")',
+        '@@@INFO(style="unknown:1px")',
+        '@@@INFO(style="padding:4px;padding:8px")',
+        '@@@TABLE(style="tbody-stripe:red")',
+    ],
+)
+def test_invalid_styles_have_line_numbers(marker: str) -> None:
+    with pytest.raises(RoleMarkerError) as error:
+        convert_markdown_to_gutenberg(
+            marker + "\n| A | B |\n| --- | --- |\n本文\n@@@END"
+        )
+    assert error.value.line_number == 1
+
+
 @pytest.mark.parametrize("role", list(markdown_role_markers_rules.ROLE_STYLES))
 def test_each_role_uses_its_own_colors_and_html_block(role: str) -> None:
     color, background, font_size = markdown_role_markers_rules.ROLE_STYLES[role]
