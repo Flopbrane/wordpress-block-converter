@@ -10,6 +10,7 @@ from blocks.code import create_framed_code_html
 from blocks.inline import format_inline_text
 from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.rule_loader import render_template as _template
+from marker_style_spec import MarkerStyleError, parse_marker
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ def expand_role_markers(load_file: str) -> str:
     output: list[str] = []
     role_lines: list[str] = []
     role_name: str | None = None
+    role_styles: dict[str, str] = {}
     role_start = 0
     role_fence: str | None = None
     role_fence_start = 0
@@ -66,18 +68,15 @@ def expand_role_markers(load_file: str) -> str:
                         role_start,
                         f"{_rule('converters.markdown_role_markers', 'MARKER_PREFIX')}{role_name} の本文が空です。",
                     )
-                output.extend(_render_role(role_name, role_lines))
+                output.extend(_render_role(role_name, role_lines, role_styles))
                 role_name = None
+                role_styles = {}
                 role_lines = []
-            elif marker in {
-                _rule("converters.markdown_role_markers", "MARKER_PREFIX"),
-                _rule("converters.markdown_role_markers", "TOC_MARKER"),
-            } or _rule("converters.markdown_role_markers", "MARKER_PATTERN").fullmatch(
-                marker
-            ):
+            elif marker.startswith("@@@"):
+                # TABLE は囲み枠ではないため、枠内に置くことはできません。
                 raise RoleMarkerError(
                     line_number,
-                    f"{_rule('converters.markdown_role_markers', 'MARKER_PREFIX')}{role_name} の範囲内に別のマーカーがあります。",
+                    f"@@@{role_name} の範囲内に別のマーカーがあります。",
                     "入れ子にせず、先に @@@END で枠を閉じてください。",
                 )
             else:
@@ -103,14 +102,14 @@ def expand_role_markers(load_file: str) -> str:
             output.append(line)
             continue
 
-        if marker.startswith(
-            _rule("converters.markdown_role_markers", "MARKER_PREFIX")
-        ) and marker.removeprefix(
-            _rule("converters.markdown_role_markers", "MARKER_PREFIX")
-        ) in _rule("converters.markdown_role_markers", "ROLE_STYLES"):
-            role_name = marker.removeprefix(
-                _rule("converters.markdown_role_markers", "MARKER_PREFIX")
-            )
+        try:
+            parsed = parse_marker(marker) if marker != "@@@" else None
+        except MarkerStyleError as error:
+            raise RoleMarkerError(line_number, str(error)) from error
+        if parsed is not None and parsed[0] in _rule(
+            "converters.markdown_role_markers", "ROLE_STYLES"
+        ):
+            role_name, role_styles = parsed
             role_start = line_number
         elif marker == _rule("converters.markdown_role_markers", "SPACER_MARKER"):
             output.append(
@@ -122,6 +121,8 @@ def expand_role_markers(load_file: str) -> str:
             )
         elif marker == _rule("converters.markdown_role_markers", "TOC_MARKER"):
             output.append(_rule("converters.markdown_role_markers", "TOC_PLACEHOLDER"))
+        elif parsed is not None and parsed[0] == "TABLE":
+            output.append(line)
         elif marker == _rule("converters.markdown_role_markers", "END_MARKER"):
             raise RoleMarkerError(
                 line_number, "対応する開始マーカーがない @@@END です。"
@@ -147,7 +148,9 @@ def expand_role_markers(load_file: str) -> str:
     return "\n".join(output)
 
 
-def _render_role(role_name: str, role_lines: list[str]) -> list[str]:
+def _render_role(
+    role_name: str, role_lines: list[str], overrides: dict[str, str] | None = None
+) -> list[str]:
     color, background, font_size = _rule(
         "converters.markdown_role_markers", "ROLE_STYLES"
     )[role_name]
@@ -160,6 +163,12 @@ def _render_role(role_name: str, role_lines: list[str]) -> list[str]:
     if font_size:
         style += _template(
             "converters.markdown_role_markers", "render_role", font_size=font_size
+        )
+    if overrides:
+        declarations = dict(item.split(":", 1) for item in style.split(";") if item)
+        declarations.update(overrides)
+        style = (
+            ";".join(f"{name}:{value}" for name, value in declarations.items()) + ";"
         )
     paragraphs: list[str] = []
     current: list[str] = []
