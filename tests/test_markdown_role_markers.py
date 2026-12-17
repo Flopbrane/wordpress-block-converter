@@ -56,6 +56,17 @@ def test_one_column_styled_table_is_valid() -> None:
     assert "<th " in save_file
 
 
+def test_header_background_wins_over_column_background() -> None:
+    save_file = convert_markdown_to_gutenberg(
+        '@@@TABLE(style="header-background-color:#E8F4FC;column-1-background-color:#D7FEF8")\n'
+        '| 項目 |\n| --- |\n| A |'
+    )
+    header = save_file.split("<th ", 1)[1].split("</th>", 1)[0]
+    assert header.index("background-color:#D7FEF8;") < header.index(
+        "background-color:#E8F4FC;"
+    )
+
+
 @pytest.mark.parametrize(
     "marker",
     [
