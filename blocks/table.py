@@ -239,6 +239,12 @@ def _create_row_html(
                     extra_style += f"{css_name}:{style_overrides[key]};"
             if section_name == "head":
                 for key, css_name in (
+                    (f"column-{column_index}-background-color", "background-color"),
+                    (f"column-{column_index}-font-weight", "font-weight"),
+                ):
+                    if key in style_overrides:
+                        extra_style += f"{css_name}:{style_overrides[key]};"
+                for key, css_name in (
                     ("header-border", "border"),
                     ("header-background-color", "background-color"),
                     ("header-font-weight", "font-weight"),
@@ -251,12 +257,13 @@ def _create_row_html(
                 and "tbody-stripe" in style_overrides
             ):
                 extra_style += f"background-color:{style_overrides['tbody-stripe']};"
-            for key, css_name in (
-                (f"column-{column_index}-background-color", "background-color"),
-                (f"column-{column_index}-font-weight", "font-weight"),
-            ):
-                if key in style_overrides:
-                    extra_style += f"{css_name}:{style_overrides[key]};"
+            if section_name != "head":
+                for key, css_name in (
+                    (f"column-{column_index}-background-color", "background-color"),
+                    (f"column-{column_index}-font-weight", "font-weight"),
+                ):
+                    if key in style_overrides:
+                        extra_style += f"{css_name}:{style_overrides[key]};"
         cells.append(
             templates["cell"].format(
                 tag=cell["tag"],
