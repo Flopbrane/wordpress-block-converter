@@ -620,6 +620,8 @@ Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**�
 
 `@@@TABLE` は直後の表一つに適用します。表専用項目は `out-border`、`in-border`、`header-border`、`header-font-weight`、`header-background-color`、`tbody-stripe`、`cell-padding`、`column-N-background-color`、`column-N-font-weight` です。`N` は1から始まる列番号です。指定可能な項目・値は `dictionaries/marker_style_schema.json` と `marker_style_spec.py` で検査します。Regex-Padにも同じ2ファイルを同梱しているため、構文を増やす際は両リポジトリを同期します。`@@@END` と `@@@TOC` には装飾指定を付けられません。
 
+Regex-Padの挿入メニューから `@@@INFO` などを入れると、変更可能な囲み枠の項目が `style="..."` に全て表示されます。使わない項目を消すと、この枠の既定値を使います。`border-style` は `solid`（実線）、`dashed`（破線）、`dotted`（点線）、`double`（二重線）から選べます。
+
 装飾枠は `@@@種類` の次の行から本文を書き、最後に `@@@END` を単独行で置きます。本文は複数段落、太字、リンク、インラインコードに対応します。枠内でバッククォートまたはチルダのコードフェンスも使えます。コードは `<pre><code>` として出力し、字下げ、タブ、空行と言語名を保持します。フェンスのない本文では、行頭に半角スペースやタブがある行を字下げ幅ごとにまとめ、`span` の `padding-left` で表示します。行頭に `&#x20;` または `&#32;` を書いた場合も、半角スペース1個として数えます。枠内の文章には `<p>` や `wp:paragraph` を付けず、通常の改行を `<br>`、空行を追加の `<br>` として表示します。枠外に残った通常本文だけを段落ブロックに変換します。コードの空白を厳密に残したい場合はフェンスで囲んでください。
 
 ```markdown
