@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-import json
 import re
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
-SCHEMA_PATH = (
-    Path(__file__).resolve().parent / "dictionaries" / "marker_style_schema.json"
-)
+from dictionaries.rule_loader import STANDARD_MARKERS, load_json
+
 MARKER = re.compile(r'^@@@([A-Z]+)(?:\(style="([^"]*)"\))?$')
 COLOR = re.compile(r"#[0-9a-fA-F]{6}\Z")
 LENGTH = re.compile(r"(?:0|(?:[0-9]+(?:\.[0-9]+)?)(?:px|em|rem|%))\Z")
@@ -23,9 +19,8 @@ class MarkerStyleError(ValueError):
     """不正な装飾指定の説明です。"""
 
 
-@lru_cache(maxsize=1)
 def schema() -> dict[str, Any]:
-    return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    return load_json(STANDARD_MARKERS)
 
 
 def parse_marker(line: str) -> tuple[str, dict[str, str]] | None:

@@ -11,13 +11,38 @@ from pathlib import Path
 from string import Formatter
 from typing import Any
 
+STANDARD_RULES = "standard_dict/standard_rules.json"
+STANDARD_MARKERS = "standard_dict/standard_markers.json"
+REPLACE_BLOCKS = "replace_dict/replace_blocks.json"
+REPLACE_TABLES = "replace_dict/replace_tables.json"
+_LEGACY_FILENAMES = {
+    STANDARD_RULES: "conversion_rules.json",
+    REPLACE_BLOCKS: "block_templates.json",
+    REPLACE_TABLES: "table_block_templates.json",
+}
+_NEW_TEMPLATES = {
+    ("blocks.table", "outer_border_suffix"),
+    ("dictionaries.text_dict", "TEXT_LINE_BREAK_HTML"),
+}
+_NEW_RULES = {
+    ("converters.markdown_it_converter", "TABLE_BOUNDARY_ROW"),
+    ("converters.markdown_it_converter", "TABLE_BOUNDARY_DIVIDER"),
+}
+
 
 def dictionary_path(name: str) -> Path:
     """exeと同じ階層の辞書を優先し、なければ同梱辞書を使います。"""
     if getattr(sys, "frozen", False):
         external = Path(sys.executable).resolve().parent / "dictionaries"
         if external.is_dir():
-            return external / name
+            current = external / name
+            if current.exists():
+                return current
+            legacy_name = _LEGACY_FILENAMES.get(name)
+            if legacy_name is not None and (external / legacy_name).exists():
+                return external / legacy_name
+            if name != STANDARD_MARKERS:
+                return current
     return Path(__file__).resolve().parent / name
 
 
@@ -69,12 +94,14 @@ def get_rule(section: str, name: str, _seen: tuple[str, ...] = ()) -> Any:
         raise AttributeError(name)
     if key in _seen:
         raise ValueError(f"変換辞書の参照が循環しています: {key}")
-    data = load_json("conversion_rules.json")
+    data = load_json(STANDARD_RULES)
+    if (section, name) in _NEW_RULES and name not in data.get(section, {}):
+        data = load_json_path(Path(__file__).resolve().parent / STANDARD_RULES)
     if section not in data:
         raise AttributeError(f"変換辞書に項目がありません: {key}")
     if not isinstance(data[section], dict):
         raise TypeError(
-            f"conversion_rules.json: {section} はJSONオブジェクトにしてください"
+            f"{STANDARD_RULES}: {section} はJSONオブジェクトにしてください"
         )
     if name not in data[section]:
         raise AttributeError(f"変換辞書に項目がありません: {key}")
@@ -82,7 +109,7 @@ def get_rule(section: str, name: str, _seen: tuple[str, ...] = ()) -> Any:
         return _decode(data[section][name], (*_seen, key))
     except (TypeError, KeyError, AttributeError, ImportError, re.error) as error:
         raise ValueError(
-            f"conversion_rules.json の値が不正です: {key}\n{error}"
+            f"{STANDARD_RULES} の値が不正です: {key}\n{error}"
         ) from error
 
 
@@ -95,6 +122,9 @@ def _decode(value: Any, seen: tuple[str, ...]) -> Any:
         section, name = value["$ref"].rsplit(".", 1)
         return get_rule(section, name, seen)
     kind = value.get("$type")
+    if kind == "template":
+        section, name = value["name"].rsplit(".", 1)
+        return render_template(section, name)
     if kind == "regex":
         flags = 0
         for flag in value.get("flags", []):
@@ -128,7 +158,11 @@ def _decode(value: Any, seen: tuple[str, ...]) -> Any:
 def render_template(section: str, name: str, **values: Any) -> str:
     """Pythonでエスケープ済みの値をHTMLひな型へ埋め込みます。"""
     try:
-        template = load_json("block_templates.json")[section][name]
+        data = load_json(REPLACE_BLOCKS)
+        if (section, name) in _NEW_TEMPLATES and name not in data.get(section, {}):
+            # Distributions can keep an editable dictionary from an older build.
+            data = load_json_path(Path(__file__).resolve().parent / REPLACE_BLOCKS)
+        template = data[section][name]
         if not isinstance(template, str):
             raise TypeError("ひな型は文字列にしてください")
         for _, field, spec, conversion in Formatter().parse(template):
@@ -139,5 +173,5 @@ def render_template(section: str, name: str, **values: Any) -> str:
         return template.format_map(values)
     except (KeyError, ValueError, TypeError) as error:
         raise ValueError(
-            f"block_templates.json のひな型が不正です: {section}.{name}\n{error}"
+            f"{REPLACE_BLOCKS} のひな型が不正です: {section}.{name}\n{error}"
         ) from error

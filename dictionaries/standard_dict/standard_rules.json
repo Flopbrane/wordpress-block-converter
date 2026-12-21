@@ -1378,7 +1378,10 @@
       "pattern": "\\n[ \\t]*\\n+",
       "flags": []
     },
-    "TEXT_LINE_BREAK_HTML": "<br><br>",
+    "TEXT_LINE_BREAK_HTML": {
+      "$type": "template",
+      "name": "dictionaries.text_dict.TEXT_LINE_BREAK_HTML"
+    },
     "TEXT_PARAGRAPH_SPACER_HEIGHT": 24
   },
   "dictionaries.wp_txt_dict": {
@@ -2617,6 +2620,16 @@
     "prepare_toc_pattern_1": "\\{#([^\\s{}#]+)\\}",
     "protect_layouts_pattern_2": "<pre\\b",
     "protect_layouts_pattern_3": "</pre\\s*>",
-    "render_list_pattern_2": "\\n\\s*"
+    "render_list_pattern_2": "\\n\\s*",
+    "TABLE_BOUNDARY_ROW": {
+      "$type": "regex",
+      "pattern": "[ \\t]*\\|.*\\|[ \\t]*",
+      "flags": []
+    },
+    "TABLE_BOUNDARY_DIVIDER": {
+      "$type": "regex",
+      "pattern": "[ \\t]*\\|[ \\t]*:?-+:?[ \\t]*(?:\\|[ \\t]*:?-+:?[ \\t]*)*\\|[ \\t]*",
+      "flags": []
+    }
   }
 }

@@ -255,7 +255,11 @@ HTML tables use `wp:html` regardless of decoration. Existing figure/table struct
 
 When an existing WordPress HTML document is loaded, old `wp:list`, `wp:table`, and styled `wp:group` frames are migrated to Custom HTML. Other blocks are left intact. Malformed blocks and frames containing dynamic child blocks are left unchanged for review.
 
-The editable HTML table outline and cell styles are stored in `dictionaries/table_block_templates.json`. Row and cell data are generated safely by Python. The PyInstaller specification includes this UTF-8 dictionary in distributed builds. These styles apply only to newly generated tables; imported HTML tables keep their original markup and styles. The earlier `has-fixed-layout` output is no longer generated for row data.
+The editable HTML table outline and cell styles are stored in `dictionaries/replace_dict/replace_tables.json`. Row and cell data are generated safely by Python. The PyInstaller specification includes this UTF-8 dictionary in distributed builds. These styles apply only to newly generated tables; imported HTML tables keep their original markup and styles. The earlier `has-fixed-layout` output is no longer generated for row data.
+
+### Editing conversion dictionaries with Regex-Pad
+
+Open the JSON under `dictionaries/standard_dict/` for input rules and marker definitions, or under `dictionaries/replace_dict/` for generated HTML and CSS. In a distribution, edit the copies beside the EXE. Save as UTF-8 and run a sample conversion. Keep the existing JSON keys and the template placeholders such as `{content}`. The file guide lists typical edits and explains how to carry over customizations from the old dictionary paths. [Dictionary file guide](dictionaries/file_guide.md)
 
 ### EXE build and bundled dictionaries
 
@@ -271,7 +275,7 @@ To select the build interpreter explicitly:
 .\build.ps1 -PythonPath D:\Dev\venvs\venv_wp_conv312\Scripts\python.exe
 ```
 
-The build script locates a Python installation with PyInstaller through `WP_CONVERTER_PYTHON`, the project `.venv`, the standard `venv_wp_conv312`, or the normal `python` command. It bundles `table_block_templates.json`, `lint_reference.json`, and `correct_data.json` under `_internal`, and places an editable `correct_data.json` beside the EXE.
+The build script locates a Python installation with PyInstaller through `WP_CONVERTER_PYTHON`, the project `.venv`, the standard `venv_wp_conv312`, or the normal `python` command. It bundles the dictionary directory tree and `correct_data.json` under `_internal`. Editable conversion dictionaries and `correct_data.json` are also placed beside the EXE.
 
 Before building, JSON syntax is validated. After building, the script checks the EXE and every required data file, validates the bundled JSON, and compares SHA-256 hashes with the source files. An existing portable `correct_data.json` beside the EXE is preserved across rebuilds.
 
@@ -556,7 +560,9 @@ wp_converter/
    ├─ json_dict.py
    ├─ markdown_dict.py
    ├─ separated_values_dict.py
-   ├─ table_block_templates.json
+   ├─ standard_dict/
+   ├─ replace_dict/
+   ├─ file_guide.md
    ├─ table_templates.py
    ├─ text_dict.py
    └─ wp_txt_dict.py

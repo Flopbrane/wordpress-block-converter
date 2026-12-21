@@ -8,6 +8,7 @@ from typing import Any
 
 from blocks.inline import format_inline_text
 from dictionaries.rule_loader import get_rule as _rule
+from dictionaries.rule_loader import render_template
 from dictionaries.table_templates import load_table_templates
 
 
@@ -102,12 +103,15 @@ def _create_table_block_from_sections(
     fixed_layout: bool = True,
     style_overrides: dict[str, str] | None = None,
 ) -> str:
-    templates = load_table_templates()["standard_table"]
+    table_templates = load_table_templates()
+    templates = table_templates["standard_table"]
     table_open_key = "table_open" if fixed_layout else "table_open_auto_layout"
-    custom_templates = load_table_templates()["custom_html"]
-    table_open = templates[table_open_key]
+    custom_templates = table_templates["custom_html"]
+    table_open = templates.get(table_open_key, templates["table_open"])
     if style_overrides and "out-border" in style_overrides:
-        table_open = table_open[:-2] + f'border:{style_overrides["out-border"]};">'
+        table_open = table_open[:-2] + render_template(
+            "blocks.table", "outer_border_suffix", border=style_overrides["out-border"]
+        )
     table_parts = [table_open]
 
     for section_name in ("head", "body", "foot"):

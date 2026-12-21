@@ -4,9 +4,10 @@
 
 | ファイル | 編集する内容 |
 | --- | --- |
-| `conversion_rules.json` | 独自記法の正規表現、変換先、囲み枠の色、スペーサーの高さ、拡張子、許可タグなど |
-| `block_templates.json` | 段落・見出し・囲み枠・コード・リスト・画像などの出力HTML、CSS、改行、標準Markdownの出力タグ |
-| `table_block_templates.json` | 表の外枠、セル、背景色、文字の配置、余白 |
+| `standard_dict/standard_rules.json` | 独自記法の正規表現、変換先、囲み枠の色、スペーサーの高さ、拡張子、許可タグなど |
+| `standard_dict/standard_markers.json` | 独自マーカーの種類と指定可能なstyle属性 |
+| `replace_dict/replace_blocks.json` | 段落・見出し・囲み枠・コード・リスト・画像などの出力HTML、CSS、改行、標準Markdownの出力タグ |
+| `replace_dict/replace_tables.json` | 表の外枠、セル、背景色、文字の配置、余白 |
 
 Python側の `*_dict.py` はJSONを読むための窓口です。変換ルールの実データや、読めないときに代用する辞書は入っていません。ファイルが見つからない、不正なJSON、キーの重複、正規表現の誤り、循環参照などはエラーになります。
 
@@ -26,7 +27,7 @@ JSON内を次の名前で検索すると、該当項目を見つけられます�
 | 通常のMarkdown本文 | `converters.markdown_it_converter` | `render_paragraph`（ひな型側） |
 | 標準Markdownの太字・リンク・インラインコード | `markdown_tokens` | `strong_open`、`link_open`、`code_inline`（ひな型側） |
 | WP-TXTの注意・補足枠 | `converters.wp_txt_converter` | `NOTE_BOX_STYLES` |
-| 平文の改行 | `dictionaries.text_dict` | `TEXT_LINE_BREAK_HTML` |
+| 平文の改行 | `dictionaries.text_dict` | `TEXT_LINE_BREAK_HTML`（出力ひな型側） |
 | 独自スペーサーの記法 | `dictionaries.markdown_dict` | `MARKDOWN_SPACER_PATTERN` |
 | WP-TXTの開始・終了記法 | `dictionaries.wp_txt_dict` | `WP_TXT_CODE_START_EN`、`WP_TXT_CODE_END_EN`など |
 
@@ -71,11 +72,11 @@ JSONではバックスラッシュを2個で書きます。括弧で取り出す
 
 ## exe版で開く場所
 
-ビルド後は、`wp-converter.exe` と同じ階層の `dictionaries` フォルダーにある3ファイルを編集します。このフォルダーがある場合、同梱の初期値より優先して読み込みます。必要なJSONが欠けていたらエラーにします。
+ビルド後は、`wp-converter.exe` と同じ階層の `dictionaries` フォルダーにある4ファイルを編集します。このフォルダーがある場合、同梱の初期値より優先して読み込みます。必要なJSONが欠けていたらエラーにします。
 
 外部の `dictionaries` フォルダーがない配布形式では、`_internal/dictionaries` 内のJSONを使います。
 
-`build.ps1` は `dictionaries` 内の全JSONを自動で同梱し、同梱後にJSONの構文とハッシュを確認します。通常の再ビルドでは、exeの隣の編集用辞書3ファイルも最新のソース辞書で更新し、ソースとのハッシュ一致を確認します。以前の編集用辞書はビルド前に `dist/dictionary-backups/日時/` へ保存するので、必要な編集を後から戻せます。`correct_data.json` の個人設定は従来どおり保持します。
+`build.ps1` は `dictionaries` 内の全JSONを自動で同梱し、同梱後にJSONの構文とハッシュを確認します。通常の再ビルドでは、exeの隣の編集用辞書4ファイルも最新のソース辞書で更新し、ソースとのハッシュ一致を確認します。以前の編集用辞書はビルド前に `dist/dictionary-backups/日時/` へ保存するので、必要な編集を後から戻せます。`correct_data.json` の個人設定は従来どおり保持します。
 
 既存の編集用辞書をそのまま使う場合は `./build.ps1 -PreserveEditableDictionaries` を指定します。この場合、古い辞書の見た目が優先されるため、新しい中央配置などの変更は自動反映されません。
 

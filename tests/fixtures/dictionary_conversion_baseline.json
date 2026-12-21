@@ -1,0 +1,74 @@
+{
+  "table-styles.md": {
+    "source": "Heading\n\n@@@TABLE(style=\"out-border:2px solid #445566;in-border:1px solid #112233;header-border:1px solid #ABABAB;header-background-color:#F1E2D3;tbody-stripe:#F8FFE6;column-1-background-color:#FFFFFF;cell-padding:9px 11px\")\n| A | B |\n| :--- | ---: |\n| 1 | 2 |\n| 3 | 4 |\nFollowing paragraph.\n\n@@@TABLE(style=\"out-border:2px solid #445566;in-border:1px solid #112233;header-border:1px solid #ABABAB;header-background-color:#F1E2D3;tbody-stripe:#F8FFE6;column-1-background-color:#FFFFFF;cell-padding:9px 11px\")\n| A | B |\n| :--- | ---: |\n| 1 | 2 |\n| 3 | 4 |\nFollowing paragraph.\n\n@@@TABLE(style=\"out-border:2px solid #445566;in-border:1px solid #112233;header-border:1px solid #ABABAB;header-background-color:#F1E2D3;tbody-stripe:#F8FFE6;column-1-background-color:#FFFFFF;cell-padding:9px 11px\")\n| A | B |\n| :--- | ---: |\n| 1 | 2 |\n| 3 | 4 |\nFollowing paragraph.\n\n",
+    "sha256": {
+      "normal": "d9cb2ca0013b1db70c4fcf7556aec1a58e1839b15463b79ec0b5920070833b4f",
+      "middle": "5918b450b4f611a1c3b82b504f921a65d3c1332133abf29c15b54f95b88569cc",
+      "high-security": "5918b450b4f611a1c3b82b504f921a65d3c1332133abf29c15b54f95b88569cc",
+      "office": "5918b450b4f611a1c3b82b504f921a65d3c1332133abf29c15b54f95b88569cc"
+    }
+  },
+  "simple.csv": {
+    "source": "Name,Count\nExample,3\nOther,5\n",
+    "sha256": {
+      "normal": "4099fbf764a9e376a7ea4e5ebacb7516c4f44ecb951497e27192a0c5c63d0de2",
+      "middle": "ea4a8beee844a8fd3e8365c5bc3902366f6c0efb59f1bcdcf1cf484fb9e8a1ed",
+      "high-security": "ea4a8beee844a8fd3e8365c5bc3902366f6c0efb59f1bcdcf1cf484fb9e8a1ed",
+      "office": "ea4a8beee844a8fd3e8365c5bc3902366f6c0efb59f1bcdcf1cf484fb9e8a1ed"
+    }
+  },
+  "simple.json": {
+    "source": "{\"title\":\"Example\",\"sections\":[{\"title\":\"Second\",\"text\":\"Body\"}]}",
+    "sha256": {
+      "normal": "065f1a97431a362f06a1173fd430716952b685981ec98b818a01a2b90b829b68",
+      "middle": "95fa67c255f4d33ca38d31b4ab119c7578b5193b390de664b4d144b83551340a",
+      "high-security": "95fa67c255f4d33ca38d31b4ab119c7578b5193b390de664b4d144b83551340a",
+      "office": "95fa67c255f4d33ca38d31b4ab119c7578b5193b390de664b4d144b83551340a"
+    }
+  },
+  "custom.prewp_txt": {
+    "source": "[Box]\nText <b>x</b>\n[/Box]\n\n[Code]\n  A & B\n[/Code]\n",
+    "sha256": {
+      "normal": "e74b3e7d627cf1e69c21d112bde558ca1a6cd7481eaf61008e2e75a07b33253a",
+      "middle": "7ab2b5f9f7fe327ffcb378755de87bba115d49f82909c8b9fd01661f2dcc0aba",
+      "high-security": "7ab2b5f9f7fe327ffcb378755de87bba115d49f82909c8b9fd01661f2dcc0aba",
+      "office": "7ab2b5f9f7fe327ffcb378755de87bba115d49f82909c8b9fd01661f2dcc0aba"
+    }
+  },
+  "standard.md": {
+    "source": "# Heading\n\n**bold** [link](https://example.org) and `<code>`.\n\n@@@INFO\nNote\n\n```sql\n  SELECT 1;\n```\n@@@END\n",
+    "sha256": {
+      "normal": "a19124863bf8ba2f838e6a196ac12c63ed3ae2351fbb8cba36c7d15775137a3d",
+      "middle": "8ca88dc0c2013a384a988dd72510abcced65e9882bef66049648e16b528a5a5c",
+      "high-security": "8ca88dc0c2013a384a988dd72510abcced65e9882bef66049648e16b528a5a5c",
+      "office": "8ca88dc0c2013a384a988dd72510abcced65e9882bef66049648e16b528a5a5c"
+    }
+  },
+  "plain.txt": {
+    "source": "First line\nSecond line\n\nThird paragraph\n",
+    "sha256": {
+      "normal": "8ba44cb0947ecb38737e46e09d67216789b57a2c00389d291a4188d0abb5fa4e",
+      "middle": "6357da789e82b39e6cb8fdef758b8b3e6376de4dad84cec4c7db5c04d502db17",
+      "high-security": "6357da789e82b39e6cb8fdef758b8b3e6376de4dad84cec4c7db5c04d502db17",
+      "office": "6357da789e82b39e6cb8fdef758b8b3e6376de4dad84cec4c7db5c04d502db17"
+    }
+  },
+  "source.html": {
+    "source": "<p id=\"existing\">Example <strong>text</strong></p>\n<table><tr><td style=\"padding:2px\">Cell</td></tr></table>",
+    "sha256": {
+      "normal": "3434ba0f2c9bd38010ad2a00033e97ee16be8e2973b34cbfd82aad23d75e7e18",
+      "middle": "06223f5717fe9326e553f57007bde9b23e10efa1cab44e1b67a7ba33d46e5ecb",
+      "high-security": "06223f5717fe9326e553f57007bde9b23e10efa1cab44e1b67a7ba33d46e5ecb",
+      "office": "06223f5717fe9326e553f57007bde9b23e10efa1cab44e1b67a7ba33d46e5ecb"
+    }
+  },
+  "existing.wp_html": {
+    "source": "<!-- wp:paragraph -->\n<p>A</p>\n<!-- /wp:paragraph -->",
+    "sha256": {
+      "normal": "711ddf4919829b58060b5f4939e91c04221f6809dbb16e0b06ee7a5fef135448",
+      "middle": "aa64f6e0b0c0a0906e0f6c515c02ae2075a83cbd979f84a6c79ccf1c9e5a2794",
+      "high-security": "aa64f6e0b0c0a0906e0f6c515c02ae2075a83cbd979f84a6c79ccf1c9e5a2794",
+      "office": "aa64f6e0b0c0a0906e0f6c515c02ae2075a83cbd979f84a6c79ccf1c9e5a2794"
+    }
+  }
+}

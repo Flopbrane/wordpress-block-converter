@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from dictionaries.rule_loader import dictionary_path, load_json_path
+from dictionaries.rule_loader import REPLACE_TABLES, dictionary_path, load_json_path
 
-TABLE_TEMPLATE_PATH = dictionary_path("table_block_templates.json")
+TABLE_TEMPLATE_PATH = dictionary_path(REPLACE_TABLES)
 
 _STANDARD_KEYS = {
     "container_open",
@@ -15,7 +15,6 @@ _STANDARD_KEYS = {
     "generated_figure_open",
     "figure_close",
     "table_open",
-    "table_open_auto_layout",
     "table_close",
     "section_open",
     "section_close",

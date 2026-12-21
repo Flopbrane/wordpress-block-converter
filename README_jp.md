@@ -241,7 +241,7 @@ Markdownの見出し・段落・リスト・表・コードフェンス・リン
 
 HTML入力の表も装飾の有無にかかわらず `wp:html` にします。既存の `figure`、CSSクラス、style、キャプション、セル内のHTMLやリンクは保持し、元の `wp:table` コメントは外します。既存の `wp:html` は二重に囲みません。HTMLのリストとstyle付き囲み枠もカスタムHTMLで保持します。
 
-表のHTML外形とセルの装飾は `dictionaries/table_block_templates.json` に保存しています。可変の行・セルデータはPythonで安全に生成し、PyInstaller配布にもこのUTF-8辞書を同梱します。装飾の自動追加は新規生成表だけに適用し、HTML入力の表は元の属性とstyleを保持します。行データから生成する表には従来の `has-fixed-layout` を付けません。
+表のHTML外形とセルの装飾は `dictionaries/replace_dict/replace_tables.json` に保存しています。可変の行・セルデータはPythonで安全に生成し、PyInstaller配布にもこのUTF-8辞書を同梱します。装飾の自動追加は新規生成表だけに適用し、HTML入力の表は元の属性とstyleを保持します。行データから生成する表には従来の `has-fixed-layout` を付けません。
 
 ### EXEビルドと辞書ファイル
 
@@ -261,7 +261,7 @@ PyInstallerビルドは、プロジェクトフォルダーで次を実行しま
 
 配布版には次の実行時データを収録します。
 
-- `_internal/dictionaries/table_block_templates.json`
+- `_internal/dictionaries/replace_dict/replace_tables.json`
 - `_internal/dictionaries/lint_reference.json`
 - `_internal/correct_data.json`
 - EXEと同じ場所の編集可能な`correct_data.json`
@@ -549,7 +549,9 @@ wp_converter/
    ├─ json_dict.py
    ├─ markdown_dict.py
    ├─ separated_values_dict.py
-   ├─ table_block_templates.json
+   ├─ standard_dict/
+   ├─ replace_dict/
+   ├─ file_guide.md
    ├─ table_templates.py
    ├─ text_dict.py
    └─ wp_txt_dict.py
@@ -619,7 +621,7 @@ Regex-Padで編集した `.md` / `.markdown` に、マーカーを**単独行**�
 ここから本文
 ```
 
-`@@@TABLE` は直後の表一つに適用します。表専用項目は `out-border`、`in-border`、`header-border`、`header-font-weight`、`header-background-color`、`tbody-stripe`、`cell-padding`、`column-N-background-color`、`column-N-font-weight` です。`N` は1から始まる列番号です。指定可能な項目・値は `dictionaries/marker_style_schema.json` と `marker_style_spec.py` で検査します。Regex-Padにも同じ2ファイルを同梱しているため、構文を増やす際は両リポジトリを同期します。`@@@END` に `style` は不要です。空の `style=""` は許容しますが、装飾は開始マーカー側に書きます。
+`@@@TABLE` は直後の表一つに適用します。表専用項目は `out-border`、`in-border`、`header-border`、`header-font-weight`、`header-background-color`、`tbody-stripe`、`cell-padding`、`column-N-background-color`、`column-N-font-weight` です。`N` は1から始まる列番号です。指定可能な項目・値は `dictionaries/standard_dict/standard_markers.json` と `marker_style_spec.py` で検査します。Regex-Padにも同じ2ファイルを同梱しているため、構文を増やす際は両リポジトリを同期します。`@@@END` に `style` は不要です。空の `style=""` は許容しますが、装飾は開始マーカー側に書きます。
 
 Regex-Padの挿入メニューから `@@@INFO` などを入れると、変更可能な囲み枠の項目が `style="..."` に全て表示されます。使わない項目を消すと、この枠の既定値を使います。`border-style` は `solid`（実線）、`dashed`（破線）、`dotted`（点線）、`double`（二重線）から選べます。
 
@@ -659,4 +661,4 @@ Markdownの三連バッククォートなどで囲んだコードフェンスは
 
 ## JSON変換辞書
 
-記法・変換先・装飾は `dictionaries/conversion_rules.json`、出力HTMLとCSSは `dictionaries/block_templates.json`、表は従来の `dictionaries/table_block_templates.json` で編集します。レジパで保存した変更は次の変換から反映されます。詳しい編集場所と書式は [変換辞書の編集](dictionaries/README_jp.md) を参照してください。
+記法と基準定義は `dictionaries/standard_dict`、出力するHTML・CSSは `dictionaries/replace_dict` にあります。配布版では、EXEと同じ階層にある辞書をRegex-Padで開き、JSONのキーと `{content}` などの差し込み名を保ってUTF-8で保存します。変更後はサンプルを変換して結果を確認します。[辞書ファイル案内](dictionaries/file_guide.md) [変換辞書の編集例](dictionaries/README_jp.md)

@@ -9,7 +9,7 @@ from markdown_it.common.utils import escapeHtml
 from markdown_it.renderer import RendererHTML
 from markdown_it.token import Token
 
-from dictionaries.rule_loader import load_json, render_template
+from dictionaries.rule_loader import REPLACE_BLOCKS, load_json, render_template
 
 
 class EditableMarkdownRenderer(RendererHTML):
@@ -35,7 +35,7 @@ class EditableMarkdownRenderer(RendererHTML):
                 or (following.nesting == -1 and following.tag == token.tag)
             ):
                 newline = False
-        templates = load_json("block_templates.json")["markdown_tokens"]
+        templates = load_json(REPLACE_BLOCKS)["markdown_tokens"]
         kind = (
             "close" if token.nesting == -1 else "void" if token.nesting == 0 else "open"
         )

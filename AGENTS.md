@@ -93,7 +93,7 @@ Use block comments such as:
 
 For headings, use Gutenberg heading blocks.
 
-For generated tables, use one Custom HTML block with a scrollable wrapper and inline cell styles from `dictionaries/table_block_templates.json`. Preserve imported HTML table attributes and styles.
+For generated tables, use one Custom HTML block with a scrollable wrapper and inline cell styles from `dictionaries/replace_dict/replace_tables.json`. Preserve imported HTML table attributes and styles.
 
 Markdown `@@@` callouts are Custom HTML blocks. Keep fenced code inside a callout
 as escaped `pre`/`code` HTML while preserving indentation, tabs, and blank lines.

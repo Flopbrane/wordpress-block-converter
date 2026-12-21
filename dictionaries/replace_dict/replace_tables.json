@@ -7,7 +7,6 @@
     "generated_figure_open": "<figure class=\"wp-block-table\" style=\"margin:0;width:auto;max-width:100%;\">",
     "figure_close": "</figure>",
     "table_open": "<table style=\"display:table;border-collapse:collapse;width:max-content;max-width:100%;min-width:0;table-layout:fixed;white-space:normal;overflow-wrap:anywhere;word-break:normal;\">",
-    "table_open_auto_layout": "<table style=\"display:table;border-collapse:collapse;width:max-content;max-width:100%;min-width:0;table-layout:fixed;white-space:normal;overflow-wrap:anywhere;word-break:normal;\">",
     "table_close": "</table>",
     "section_open": {
       "head": "<thead>",

@@ -86,12 +86,15 @@ def _protect_styled_tables(load_file: str) -> tuple[str, dict[str, ParsedBlock]]
     output: list[str] = []
     tables: dict[str, ParsedBlock] = {}
     fence: str | None = None
+    fence_pattern = _rule("converters.markdown_role_markers", "FENCE_PATTERN")
+    row = _rule("converters.markdown_it_converter", "TABLE_BOUNDARY_ROW")
+    divider = _rule("converters.markdown_it_converter", "TABLE_BOUNDARY_DIVIDER")
     in_layout = False
     index = 0
     while index < len(lines):
         line = lines[index]
         stripped = line.strip()
-        fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        fence_match = fence_pattern.match(line)
         if fence is not None:
             output.append(line)
             if (
@@ -126,16 +129,13 @@ def _protect_styled_tables(load_file: str) -> tuple[str, dict[str, ParsedBlock]]
         while start < len(lines) and not lines[start].strip():
             start += 1
         end = start
-        while end < len(lines) and re.fullmatch(r"[ \t]*\|.*\|[ \t]*", lines[end]):
+        while end < len(lines) and row.fullmatch(lines[end]):
             end += 1
         if end - start < 2:
             raise RoleMarkerError(
                 index + 1, "@@@TABLE の直後に表の見出し行と区切り行が必要です。"
             )
-        if not re.fullmatch(
-            r"[ \t]*\|[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|[ \t]*",
-            lines[start + 1],
-        ):
+        if not divider.fullmatch(lines[start + 1]):
             raise RoleMarkerError(index + 1, "@@@TABLE の表に区切り行がありません。")
         key = f"WPCONVTABLEPLACEHOLDER{len(tables):06d}"
         while key in load_file:
@@ -154,15 +154,14 @@ def _separate_table_from_plain_text(load_file: str) -> str:
     result: list[str] = []
     fence: str | None = None
     in_layout = False
-    row = re.compile(r"[ \t]*\|.*\|[ \t]*\Z")
-    divider = re.compile(
-        r"[ \t]*\|[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|[ \t]*\Z"
-    )
+    fence_pattern = _rule("converters.markdown_role_markers", "FENCE_PATTERN")
+    row = _rule("converters.markdown_it_converter", "TABLE_BOUNDARY_ROW")
+    divider = _rule("converters.markdown_it_converter", "TABLE_BOUNDARY_DIVIDER")
     index = 0
     while index < len(lines):
         line = lines[index]
         stripped = line.strip()
-        fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        fence_match = fence_pattern.match(line)
         if fence is not None:
             result.append(line)
             if (

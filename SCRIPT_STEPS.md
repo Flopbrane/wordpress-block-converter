@@ -155,3 +155,33 @@
 - 自動テスト: 324件成功。Ruff確認済み。Regex-Padで編集したMarkdownを模したファイルの変換を確認。実際のRegex-Pad GUI連携とWordPressでの表示・保存は現場での確認待ち。
 - `build.ps1` で配布用EXEを再ビルド。辞書JSON 2件と `correct_data.json` の同梱・SHA-256一致を確認。生成EXEでMarkdownを変換し、通常モードで枠囲み・リスト・表がそれぞれ単一の `wp:html` となることを確認。
 - 安全変換モードでは従来の方針により枠囲みのstyleを除去し、枠の装飾は残さない。表・リストのHTMLブロック境界は保持する。
+
+## 2026-12-05: MarkdownのコードフェンスをカスタムHTMLで出力
+- Markdownのコードフェンスは、生成処理から `wp:html` 内に `<div><pre><code>` を出力する。背景色・枠線・角丸・余白・フォント・横スクロールを指定する。既存のインデントコードブロックと単独行のインラインコードから作る `wp:code` は維持する。
+- `@@@` 枠内のフェンスも同じ灰色の内枠を使い、既存の外側の装飾枠と1つの `wp:html` ブロックに収める。リストや引用内のフェンスも同じ枠を付け、外側のHTMLブロック構造を維持する。HTML特殊文字をエスケープし、コードの改行・タブ・インデント・`--` を保持する。
+- 提供された `SQL_0001.md` は読み取りのみ。119行目は三連バッククォートの後ろに `;` が付いており、閉じフェンスにならず後続本文を取り込むため、Markdown Linterに行番号付きの警告を追加した。原稿側ではSQL文末に `;` を移し、閉じフェンスを単独行にする必要がある。
+- 回帰テストは全324件成功。変更PythonファイルのRuff、`git diff --check` に成功。配布用EXEを再ビルドし、辞書JSON 2件と `correct_data.json` の同梱・SHA-256照合に成功した。生成した新しい枠のWordPress実画面での再表示・保存は未確認。
+- 別件: 原稿先頭の `#` はh1として出力され、現行のWP HTML Linterは本文内h1を1件のエラーとして報告する。原稿の見出しレベルは変更していない。実際のWordPressでの表示・保存・再編集は未確認。
+- 次回の作業指示: 変換用辞書をPythonファイルから外出しする（2026-12-21）
+
+## 2026-12-21: 変換用辞書をPythonファイルから外出しする
+
+wp-convのPythonファイル内にある変換用辞書を洗い出し、
+基準となる定義は dictionaries/standard_dict/、
+出力HTML・CSS・置換テンプレートは dictionaries/replace_dict/ へJSONファイルとして、移してください。
+計算処理や一時的な状態管理は移動対象に含めません。
+既存JSONとの重複を整理し、移動前後で変換結果が変わらないことをテストしてください。
+改修後、"README.md" と "README_jp.md" に辞書の編集方法を追記してください。
+JSONファイルの命名規則は、辞書の種類を示す接頭辞と、変換対象の種類を示す接尾辞を組み合わせてください。
+JSONファイルの内容は、辞書の種類ごとに1つのJSONオブジェクトでまとめ、キーは変換対象の文字列、値は変換後の文字列またはテンプレートとしてください。
+JSONファイル数は、増えても構いません。ただ、"file_guide.md"を作成して頂けると助かります。
+JSONファイルの編集は、regex-padを使用予定です。
+全ての編集作業が終わった後、"wp-convertor.spec" と "build.ps1" を確認し、EXEに同梱されることを検証してください。
+
+### 実装と検証
+
+- 作業先 `D:/PC/Python/wp_converter`、開始時のHEADは `2dcf286`。表セルのCSS重複修正はすでに `main` に取り込まれていた。未コミットの作業指示は保持した。
+- 既存JSONを `dictionaries/standard_dict/standard_rules.json`、`standard_markers.json`、`dictionaries/replace_dict/replace_blocks.json`、`replace_tables.json` に整理。入力の型や既定値に使う従来のセクション構造を維持し、Pythonに残っていたMarkdown表の判定記法、出力の表枠書式、通常テキストの改行を対応するJSONへ集約した。重複していた通常表と自動レイアウト表の既定開始タグを共通化した。個別の編集値を持つ旧辞書にも対応する。
+- `wp-converter.spec` と `build.ps1` でサブフォルダーごと収集・検証する。EXE隣の新パスを優先し、旧パスも読める。旧辞書はビルド前に退避でき、`-PreserveEditableDictionaries` で新パスに引き継げる。
+- PASS　移動前後で変換8例×4モードの全32件がバイト一致。全体pytest 448件、Ruff、`build.ps1 -ValidateOnly` が通過。一時フォルダーでPyInstallerの配布版を作成し、対象JSON6件の同梱とSHA-256一致を確認。配布EXEで編集用辞書あり・同梱のみの両方を実行し、表3件のセルCSSに重複がなく、後続文が保持されることと、通常テキスト・HTML変換が従来と一致することを確認した。
+- `README.md`、`README_jp.md`、`dictionaries/README_jp.md` と [辞書ファイル案内](dictionaries/file_guide.md) に編集・移行方法を記録。既存の配布先への反映とWordPress実画面での確認は未実施。

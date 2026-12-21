@@ -3,8 +3,8 @@ from PyInstaller.utils.hooks import collect_submodules
 from pathlib import Path
 
 dictionary_data = [
-    (str(load_file_path), 'dictionaries')
-    for load_file_path in sorted((Path(SPECPATH) / 'dictionaries').glob('*.json'))
+    (str(load_file_path), str(load_file_path.parent.relative_to(Path(SPECPATH))))
+    for load_file_path in sorted((Path(SPECPATH) / 'dictionaries').rglob('*.json'))
 ]
 
 

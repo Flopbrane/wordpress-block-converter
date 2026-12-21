@@ -13,15 +13,28 @@ $InternalRoot = Join-Path $DistRoot "_internal"
 $PortableCorrectDataPath = Join-Path $DistRoot "correct_data.json"
 $ExistingCorrectDataBytes = $null
 $PortableDictionaryRoot = Join-Path $DistRoot "dictionaries"
-$EditableDictionaryNames = @("conversion_rules.json", "block_templates.json", "table_block_templates.json")
+$SourceDictionaryRoot = Join-Path $ProjectRoot "dictionaries"
+$EditableDictionaryNames = @(
+    "standard_dict\standard_rules.json",
+    "standard_dict\standard_markers.json",
+    "replace_dict\replace_blocks.json",
+    "replace_dict\replace_tables.json"
+)
+$LegacyDictionaryNames = @{
+    "standard_dict\standard_rules.json" = "conversion_rules.json"
+    "replace_dict\replace_blocks.json" = "block_templates.json"
+    "replace_dict\replace_tables.json" = "table_block_templates.json"
+}
 $RequiredDictionaryNames = $EditableDictionaryNames + @("lint_reference.json")
 $ExistingDictionaryData = @{}
+$DictionaryBackupData = @{}
 
 $RequiredDataFiles = @(
-    foreach ($DictionaryFile in Get-ChildItem -LiteralPath (Join-Path $ProjectRoot "dictionaries") -Filter "*.json" -File) {
+    foreach ($DictionaryFile in Get-ChildItem -LiteralPath $SourceDictionaryRoot -Filter "*.json" -File -Recurse) {
+        $RelativePath = $DictionaryFile.FullName.Substring($SourceDictionaryRoot.Length + 1)
         @{
             Source = $DictionaryFile.FullName
-            Bundled = Join-Path (Join-Path $InternalRoot "dictionaries") $DictionaryFile.Name
+            Bundled = Join-Path (Join-Path $InternalRoot "dictionaries") $RelativePath
         }
     }
 )
@@ -96,7 +109,7 @@ foreach ($DataFile in $RequiredDataFiles) {
 }
 
 foreach ($DictionaryName in $RequiredDictionaryNames) {
-    $DictionarySource = Join-Path (Join-Path $ProjectRoot "dictionaries") $DictionaryName
+    $DictionarySource = Join-Path $SourceDictionaryRoot $DictionaryName
     if (-not (Test-Path -LiteralPath $DictionarySource -PathType Leaf)) {
         throw "Required dictionary source was not found: $DictionarySource"
     }
@@ -113,18 +126,32 @@ if (Test-Path -LiteralPath $PortableCorrectDataPath -PathType Leaf) {
 }
 
 foreach ($DictionaryName in $EditableDictionaryNames) {
-    $ExistingDictionaryPath = Join-Path $PortableDictionaryRoot $DictionaryName
-    if (Test-Path -LiteralPath $ExistingDictionaryPath -PathType Leaf) {
-        Assert-ValidJson -Path $ExistingDictionaryPath
-        $ExistingDictionaryData[$DictionaryName] = [System.IO.File]::ReadAllBytes($ExistingDictionaryPath)
+    $CandidateNames = @($DictionaryName)
+    if ($LegacyDictionaryNames.ContainsKey($DictionaryName)) {
+        $CandidateNames += $LegacyDictionaryNames[$DictionaryName]
+    }
+    foreach ($CandidateName in $CandidateNames) {
+        $ExistingDictionaryPath = Join-Path $PortableDictionaryRoot $CandidateName
+        if (Test-Path -LiteralPath $ExistingDictionaryPath -PathType Leaf) {
+            $Bytes = [System.IO.File]::ReadAllBytes($ExistingDictionaryPath)
+            $DictionaryBackupData[$CandidateName] = $Bytes
+            if (-not $ExistingDictionaryData.ContainsKey($DictionaryName)) {
+                if ($PreserveEditableDictionaries) {
+                    Assert-ValidJson -Path $ExistingDictionaryPath
+                }
+                $ExistingDictionaryData[$DictionaryName] = $Bytes
+            }
+        }
     }
 }
 
-if ($ExistingDictionaryData.Count -gt 0) {
+if ($DictionaryBackupData.Count -gt 0) {
     $DictionaryBackupRoot = Join-Path $ProjectRoot ("dist\dictionary-backups\" + (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
     $null = New-Item -ItemType Directory -Path $DictionaryBackupRoot -Force
-    foreach ($DictionaryName in $ExistingDictionaryData.Keys) {
-        [System.IO.File]::WriteAllBytes((Join-Path $DictionaryBackupRoot $DictionaryName), $ExistingDictionaryData[$DictionaryName])
+    foreach ($DictionaryName in $DictionaryBackupData.Keys) {
+        $BackupPath = Join-Path $DictionaryBackupRoot $DictionaryName
+        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $BackupPath) -Force
+        [System.IO.File]::WriteAllBytes($BackupPath, $DictionaryBackupData[$DictionaryName])
     }
     Write-Host "Previous editable dictionaries backed up: $DictionaryBackupRoot"
 }
@@ -172,20 +199,26 @@ Assert-ValidJson -Path $PortableCorrectDataPath
 $null = New-Item -ItemType Directory -Path $PortableDictionaryRoot -Force
 foreach ($DictionaryName in $EditableDictionaryNames) {
     $PortableDictionaryPath = Join-Path $PortableDictionaryRoot $DictionaryName
+    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $PortableDictionaryPath) -Force
     if ($PreserveEditableDictionaries -and $ExistingDictionaryData.ContainsKey($DictionaryName)) {
         [System.IO.File]::WriteAllBytes($PortableDictionaryPath, $ExistingDictionaryData[$DictionaryName])
     }
     else {
-        $DictionarySource = Join-Path (Join-Path $ProjectRoot "dictionaries") $DictionaryName
+        $DictionarySource = Join-Path $SourceDictionaryRoot $DictionaryName
         Copy-Item -LiteralPath $DictionarySource -Destination $PortableDictionaryPath -Force
     }
     Assert-ValidJson -Path $PortableDictionaryPath
     if (-not $PreserveEditableDictionaries) {
-        $DictionarySource = Join-Path (Join-Path $ProjectRoot "dictionaries") $DictionaryName
+        $DictionarySource = Join-Path $SourceDictionaryRoot $DictionaryName
         if ((Get-FileHash -LiteralPath $DictionarySource -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $PortableDictionaryPath -Algorithm SHA256).Hash) {
             throw "Editable dictionary hash mismatch: $PortableDictionaryPath"
         }
     }
+}
+
+$DictionaryGuide = Join-Path $SourceDictionaryRoot "file_guide.md"
+if (Test-Path -LiteralPath $DictionaryGuide -PathType Leaf) {
+    Copy-Item -LiteralPath $DictionaryGuide -Destination $PortableDictionaryRoot -Force
 }
 
 foreach ($ReadmeName in @("readme.txt", "readme_jp.txt")) {

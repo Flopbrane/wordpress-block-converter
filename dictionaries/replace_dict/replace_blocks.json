@@ -220,5 +220,11 @@
     "hardbreak": "  \n",
     "tab": "\t",
     "spacer": "[spacer:{height}]"
+  },
+  "dictionaries.text_dict": {
+    "TEXT_LINE_BREAK_HTML": "<br><br>"
+  },
+  "blocks.table": {
+    "outer_border_suffix": "border:{border};\">"
   }
 }

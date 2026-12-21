@@ -49,28 +49,30 @@ def test_spec_bundles_all_runtime_json_files() -> None:
         (PROJECT_ROOT / source).resolve(): destination
         for source, destination in _spec_data_files(PROJECT_ROOT)
     }
-    for load_file_path in (PROJECT_ROOT / "dictionaries").glob("*.json"):
-        assert packaged[load_file_path.resolve()] == "dictionaries"
+    for load_file_path in (PROJECT_ROOT / "dictionaries").rglob("*.json"):
+        assert Path(packaged[load_file_path.resolve()]) == load_file_path.parent.relative_to(PROJECT_ROOT)
     assert packaged[PROJECT_ROOT / "correct_data.json"] == "."
     assert "contents_directory='_internal'" in spec_text
     assert "collect_submodules('blocks')" in spec_text
 
 
 def test_spec_collects_new_dictionary_without_editing_manifest(tmp_path: Path) -> None:
-    (tmp_path / "dictionaries").mkdir()
-    future = tmp_path / "dictionaries" / "future_rules.json"
+    folder = tmp_path / "dictionaries" / "standard_dict"
+    folder.mkdir(parents=True)
+    future = folder / "standard_future.json"
     future.write_text("{}", encoding="utf-8")
-    assert (str(future), "dictionaries") in _spec_data_files(tmp_path)
+    assert (str(future), str(Path("dictionaries/standard_dict"))) in _spec_data_files(tmp_path)
 
 
 def test_build_script_verifies_bundled_json_and_executable() -> None:
     build_script = (PROJECT_ROOT / "build.ps1").read_text(encoding="utf-8")
 
     for required_text in (
-        "table_block_templates.json",
+        "replace_tables.json",
         "*.json",
-        "conversion_rules.json",
-        "block_templates.json",
+        "standard_rules.json",
+        "replace_blocks.json",
+        "standard_markers.json",
         "ExistingDictionaryData",
         "PortableDictionaryRoot",
         "correct_data.json",
@@ -87,10 +89,11 @@ def test_runtime_json_files_are_valid() -> None:
     import json
 
     for relative_path in (
-        Path("dictionaries/table_block_templates.json"),
+        Path("dictionaries/replace_dict/replace_tables.json"),
         Path("dictionaries/lint_reference.json"),
-        Path("dictionaries/conversion_rules.json"),
-        Path("dictionaries/block_templates.json"),
+        Path("dictionaries/standard_dict/standard_rules.json"),
+        Path("dictionaries/standard_dict/standard_markers.json"),
+        Path("dictionaries/replace_dict/replace_blocks.json"),
         Path("correct_data.json"),
     ):
         load_file_path = PROJECT_ROOT / relative_path
@@ -131,8 +134,8 @@ if ($args -contains "--version") { Write-Output "test-builder"; exit 0 }
 $project = Split-Path -Parent $PSCommandPath
 $dist = Join-Path $project "dist/wp-converter"
 $internal = Join-Path $dist "_internal"
-$null = New-Item -ItemType Directory -Path (Join-Path $internal "dictionaries") -Force
-Copy-Item -Path (Join-Path $project "dictionaries/*.json") -Destination (Join-Path $internal "dictionaries") -Force
+$null = New-Item -ItemType Directory -Path $internal -Force
+Copy-Item -LiteralPath (Join-Path $project "dictionaries") -Destination $internal -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $project "correct_data.json") -Destination $internal -Force
 Set-Content -LiteralPath (Join-Path $dist "wp-converter.exe") -Value "test-only placeholder"
 exit 0
@@ -163,18 +166,18 @@ exit 0
         timeout=30,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    source_data = (tmp_path / "dictionaries/block_templates.json").read_bytes()
-    assert (external / "block_templates.json").read_bytes() == (
+    source_data = (tmp_path / "dictionaries/replace_dict/replace_blocks.json").read_bytes()
+    assert (external / "replace_dict/replace_blocks.json").read_bytes() == (
         old_data if preserve else source_data
     )
     assert (
-        external.parent / "_internal/dictionaries/block_templates.json"
+        external.parent / "_internal/dictionaries/replace_dict/replace_blocks.json"
     ).read_bytes() == source_data
     backups = list(
         (tmp_path / "dist/dictionary-backups").glob("*/block_templates.json")
     )
     assert len(backups) == 1 and backups[0].read_bytes() == old_data
-    for name in ("conversion_rules.json", "table_block_templates.json"):
+    for name in ("standard_dict/standard_rules.json", "standard_dict/standard_markers.json", "replace_dict/replace_tables.json"):
         assert json.loads((external / name).read_text(encoding="utf-8-sig"))
 
 
@@ -198,5 +201,5 @@ def test_build_validation_includes_all_dictionaries() -> None:
         timeout=30,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    for load_file_path in (PROJECT_ROOT / "dictionaries").glob("*.json"):
+    for load_file_path in (PROJECT_ROOT / "dictionaries").rglob("*.json"):
         assert load_file_path.name in result.stdout
