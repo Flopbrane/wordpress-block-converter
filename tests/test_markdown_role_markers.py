@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -60,7 +61,8 @@ def test_table_style_and_following_paragraph_are_independent() -> None:
     assert "border:2px solid #123456;" in save_file
     assert "border:1px solid #123456;" in save_file
     assert "background-color:#F8FFE6;" in save_file
-    assert "background-color:#D7FEF8;font-weight:bold;" in save_file
+    assert "background-color:#D7FEF8;" in save_file
+    assert "font-weight:bold;" in save_file
     assert "<strong>強調</strong>" in save_file
     assert "<p>本文</p>" in save_file
     assert not [issue for issue in lint_wp_html(save_file) if issue.level == "error"]
@@ -88,9 +90,36 @@ def test_header_background_wins_over_column_background() -> None:
         '| 項目 |\n| --- |\n| A |'
     )
     header = save_file.split("<th ", 1)[1].split("</th>", 1)[0]
-    assert header.index("background-color:#D7FEF8;") < header.index(
-        "background-color:#E8F4FC;"
+    assert "background-color:#E8F4FC;" in header
+    assert "background-color:#D7FEF8;" not in header
+
+
+def test_table_cell_styles_use_one_value_per_property() -> None:
+    """基本値と表の指定が重なってもCSSを重複出力しない。"""
+    load_file = (
+        '@@@TABLE(style="out-border:2px solid #8097A5;in-border:1px solid #CCD8DF;'
+        'header-border:2px dashed #123456;header-font-weight:bold;'
+        'header-background-color:#E8F4FC;tbody-stripe:#F8FFE6;'
+        'cell-padding:5px 10px;column-1-background-color:#FFFFFF;'
+        'column-1-font-weight:bold")\n'
+        '| 用語 | 主な目的 |\n| --- | --- |\n'
+        '| 同期 | 状態を一致させる |\n| バックアップ | 復元する |'
     )
+    save_file = convert_markdown_to_gutenberg(load_file)
+    cells = re.findall(r'<(?:th|td)\b[^>]*\bstyle="([^"]*)"', save_file)
+    assert len(cells) == 6
+    styles = []
+    for cell in cells:
+        declarations = [part.split(":", 1) for part in cell.split(";") if part]
+        names = [name for name, _ in declarations]
+        assert len(names) == len(set(names))
+        styles.append(dict(declarations))
+    assert styles[0]["border"] == "2px dashed #123456"
+    assert styles[0]["background-color"] == "#E8F4FC"
+    assert styles[1]["background-color"] == "#E8F4FC"
+    assert styles[4]["background-color"] == "#FFFFFF"
+    assert styles[5]["background-color"] == "#F8FFE6"
+    assert styles[4]["font-weight"] == "bold"
 
 
 @pytest.mark.parametrize(
