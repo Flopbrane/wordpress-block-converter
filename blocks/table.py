@@ -232,45 +232,50 @@ def _create_row_html(
                 convert_inline_code=convert_inline_code,
             )
         )
-        extra_style = ""
+        cell_style: dict[str, str] = {}
+        for declaration in templates["cell_style"][cell["tag"]].split(";"):
+            if declaration.strip():
+                name, value = declaration.split(":", 1)
+                cell_style[name.strip()] = value.strip()
+        cell_style["text-align"] = cell.get("alignment") or (
+            "center" if cell["tag"] == "th" else "left"
+        )
         if style_overrides:
             for key, css_name in (("in-border", "border"), ("cell-padding", "padding")):
                 if key in style_overrides:
-                    extra_style += f"{css_name}:{style_overrides[key]};"
+                    cell_style[css_name] = style_overrides[key]
             if section_name == "head":
                 for key, css_name in (
                     (f"column-{column_index}-background-color", "background-color"),
                     (f"column-{column_index}-font-weight", "font-weight"),
                 ):
                     if key in style_overrides:
-                        extra_style += f"{css_name}:{style_overrides[key]};"
+                        cell_style[css_name] = style_overrides[key]
                 for key, css_name in (
                     ("header-border", "border"),
                     ("header-background-color", "background-color"),
                     ("header-font-weight", "font-weight"),
                 ):
                     if key in style_overrides:
-                        extra_style += f"{css_name}:{style_overrides[key]};"
+                        cell_style[css_name] = style_overrides[key]
             elif (
                 section_name == "body"
                 and row_index % 2 == 1
                 and "tbody-stripe" in style_overrides
             ):
-                extra_style += f"background-color:{style_overrides['tbody-stripe']};"
+                cell_style["background-color"] = style_overrides["tbody-stripe"]
             if section_name != "head":
                 for key, css_name in (
                     (f"column-{column_index}-background-color", "background-color"),
                     (f"column-{column_index}-font-weight", "font-weight"),
                 ):
                     if key in style_overrides:
-                        extra_style += f"{css_name}:{style_overrides[key]};"
+                        cell_style[css_name] = style_overrides[key]
         cells.append(
             templates["cell"].format(
                 tag=cell["tag"],
                 attributes=cell["attributes"],
-                style=templates["cell_style"][cell["tag"]]
-                + f"text-align:{cell.get('alignment') or ('center' if cell['tag'] == 'th' else 'left')};"
-                + extra_style,
+                style="".join(f"{name}:{value};" for name, value in cell_style.items()),
                 content=content,
             )
         )
