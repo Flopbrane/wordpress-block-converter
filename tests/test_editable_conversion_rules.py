@@ -64,7 +64,7 @@ def test_callout_color_and_padding_reload_without_restart(
     )
     save_data = convert_markdown_to_gutenberg(source)
     assert "color:#123456;background-color:#abcdef;padding:7px;" in save_data
-    assert "a<br>b" in save_data and "<p>" not in save_data
+    assert "a<br>\nb" in save_data and "<p>" not in save_data
 
 
 def test_standard_markdown_emphasis_uses_json(editable_dictionaries: Path) -> None:
@@ -128,7 +128,7 @@ def test_wp_txt_marker_changes_rebuild_tag_pairs(editable_dictionaries: Path) ->
 
 
 def test_default_paragraph_break_reloads(editable_dictionaries: Path) -> None:
-    assert "a<br>b" in create_paragraph_block("a\nb")
+    assert "a<br>\nb" in create_paragraph_block("a\nb")
     _edit(
         editable_dictionaries,
         rule_loader.REPLACE_BLOCKS,
@@ -136,11 +136,11 @@ def test_default_paragraph_break_reloads(editable_dictionaries: Path) -> None:
         "create_paragraph_block",
         "<br><br>",
     )
-    assert "a<br><br>b" in create_paragraph_block("a\nb")
+    assert "a<br><br>\nb" in create_paragraph_block("a\nb")
 
 
 def test_plain_text_break_reloads(editable_dictionaries: Path) -> None:
-    assert "a<br><br>b" in convert_text_to_gutenberg("a\nb")
+    assert "a<br><br>\nb" in convert_text_to_gutenberg("a\nb")
     _edit(
         editable_dictionaries,
         rule_loader.REPLACE_BLOCKS,
@@ -148,7 +148,7 @@ def test_plain_text_break_reloads(editable_dictionaries: Path) -> None:
         "TEXT_LINE_BREAK_HTML",
         "<br>",
     )
-    assert "a<br>b" in convert_text_to_gutenberg("a\nb")
+    assert "a<br>\nb" in convert_text_to_gutenberg("a\nb")
 
 
 def test_table_style_reloads_without_cache_clear(editable_dictionaries: Path) -> None:

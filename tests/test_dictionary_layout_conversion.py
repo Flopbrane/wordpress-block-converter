@@ -1,4 +1,4 @@
-"""Compare Gutenberg output with the snapshots taken before relocating dictionaries."""
+"""可読性改善後のスナップショットと比較（辞書移動時の旧ハッシュも保持）。"""
 
 import json
 from hashlib import sha256
@@ -24,4 +24,4 @@ def test_conversion_matches_before_dictionary_relocation(
 ) -> None:
     case = _CASES[load_file_path]
     save_data = convert_text_content(case["source"], load_file_path, mode)
-    assert sha256(save_data.encode("utf-8")).hexdigest() == case["sha256"][mode]
+    assert sha256(save_data.encode("utf-8")).hexdigest() == case["readable_sha256"][mode]

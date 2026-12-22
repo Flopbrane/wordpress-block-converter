@@ -296,7 +296,7 @@ def test_plus_marked_items_are_a_list() -> None:
 def test_escaped_pipe_stays_inside_one_table_cell() -> None:
     save_file = convert_markdown_to_gutenberg("| 名前 | 説明 |\n|---|---|\n| A\\|B | 一組 |")
 
-    assert ">A|B</td><td" in save_file
+    assert ">A|B</td>\n          <td" in save_file
     assert save_file.count("</td>") == 2
 
 
@@ -585,7 +585,7 @@ def test_markdown_library_handles_setext_heading_and_nested_inline_markup() -> N
 def test_markdown_line_break_keeps_wordpress_paragraph_spacing() -> None:
     save_file = convert_markdown_to_gutenberg("1行目\n2行目")
 
-    assert "<p>1行目<br><br>2行目</p>" in save_file
+    assert "<p>1行目<br><br>\n2行目</p>" in save_file
 
 
 def test_fenced_code_inside_list_keeps_line_breaks() -> None:

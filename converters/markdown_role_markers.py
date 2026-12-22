@@ -8,6 +8,7 @@ from typing import Any
 
 from blocks.code import create_framed_code_html
 from blocks.inline import format_inline_text
+from blocks.readable_html import format_generated_css
 from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.rule_loader import render_template as _template
 from marker_style_spec import MarkerStyleError, parse_marker
@@ -219,6 +220,7 @@ def _render_role(
                     "converters.markdown_role_markers", "flush_indented_2"
                 ),
                 convert_inline_code=True,
+                readable_breaks=False,
             )
             append_text(
                 _template(
@@ -280,7 +282,11 @@ def _render_role(
     flush_indented()
     return [
         _rule("converters.markdown_role_markers", "HTML_LAYOUT_START"),
-        _template("converters.markdown_role_markers", "render_role_2", style=style),
+        _template(
+            "converters.markdown_role_markers",
+            "render_role_2",
+            style=format_generated_css(style),
+        ),
         *paragraphs,
         _template("converters.markdown_role_markers", "render_role_3"),
         _rule("converters.markdown_role_markers", "LAYOUT_PREFIX"),

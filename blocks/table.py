@@ -7,6 +7,7 @@ from html import escape
 from typing import Any
 
 from blocks.inline import format_inline_text
+from blocks.readable_html import format_generated_css, formatting_options
 from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.rule_loader import render_template
 from dictionaries.table_templates import load_table_templates
@@ -112,13 +113,15 @@ def _create_table_block_from_sections(
         table_open = table_open[:-2] + render_template(
             "blocks.table", "outer_border_suffix", border=style_overrides["out-border"]
         )
-    table_parts = [table_open]
+    options = formatting_options()
+    indent = options["indent"]
+    table_parts = [indent * 2 + table_open]
 
     for section_name in ("head", "body", "foot"):
         rows = sections[section_name]
         if not rows:
             continue
-        table_parts.append(templates["section_open"][section_name])
+        table_parts.append(indent * 3 + templates["section_open"][section_name])
         table_parts.extend(
             _create_row_html(
                 row,
@@ -127,22 +130,27 @@ def _create_table_block_from_sections(
                 style_overrides=style_overrides,
                 section_name=section_name,
                 row_index=row_index,
+                templates=templates,
+                indent=indent,
+                css_line_length=options["css_line_length"],
             )
             for row_index, row in enumerate(rows)
         )
-        table_parts.append(templates["section_close"][section_name])
+        table_parts.append(indent * 3 + templates["section_close"][section_name])
 
-    table_parts.append(templates["table_close"])
+    table_parts.append(indent * 2 + templates["table_close"])
     if caption:
-        table_parts.append(templates["caption"].format(content=caption.strip()))
+        table_parts.append(
+            indent * 2 + templates["caption"].format(content=caption.strip())
+        )
 
-    inner_html = "".join(table_parts)
+    inner_html = "\n".join(table_parts)
     return "\n".join(
         (
             custom_templates["block_open"],
             (
-                f"{templates['container_open']}{templates['generated_figure_open']}"
-                f"{inner_html}{templates['figure_close']}{templates['container_close']}"
+                f"{templates['container_open']}\n{indent}{templates['generated_figure_open']}\n"
+                f"{inner_html}\n{indent}{templates['figure_close']}\n{templates['container_close']}"
             ),
             custom_templates["block_close"],
         )
@@ -219,13 +227,15 @@ def _extract_rows(table_content: str) -> list[list[dict[str, str]]]:
 def _create_row_html(
     row: list[dict[str, str]],
     *,
+    templates: dict[str, Any],
+    indent: str,
+    css_line_length: int,
     convert_inline_code: bool = False,
     preserve_html: bool = False,
     style_overrides: dict[str, str] | None = None,
     section_name: str = "",
     row_index: int = 0,
 ) -> str:
-    templates = load_table_templates()["standard_table"]
     cells: list[str] = []
     for column_index, cell in enumerate(row, 1):
         content = (
@@ -279,11 +289,17 @@ def _create_row_html(
             templates["cell"].format(
                 tag=cell["tag"],
                 attributes=cell["attributes"],
-                style="".join(f"{name}:{value};" for name, value in cell_style.items()),
+                style=format_generated_css(
+                    "".join(f"{name}:{value};" for name, value in cell_style.items()),
+                    indent * 6,
+                    line_length=css_line_length,
+                ),
                 content=content,
             )
         )
-    return templates["row"].format(cells="".join(cells))
+    return indent * 4 + templates["row"].format(
+        cells="\n" + "\n".join(indent * 5 + cell for cell in cells) + "\n" + indent * 4
+    )
 
 
 def _requires_custom_html(table_html: str) -> bool:

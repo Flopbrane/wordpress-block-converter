@@ -31,8 +31,8 @@ def test_standard_table_uses_custom_html_and_keeps_table_shape() -> None:
         in save_file
     )
     assert "white-space:normal;overflow-wrap:anywhere;word-break:normal;" in save_file
-    assert '<thead><tr><th style="background-color:#eef8ff;' in save_file
-    assert '<tbody><tr><td style="background-color:#ffffff;' in save_file
+    assert '<thead>\n        <tr>\n          <th style="background-color:#eef8ff;' in save_file
+    assert '<tbody>\n        <tr>\n          <td style="background-color:#ffffff;' in save_file
     assert (
         'border:1px solid #cccccc;padding:5px 10px;font-weight:bold;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;text-align:center;">項目</th>'
         in save_file
@@ -41,7 +41,7 @@ def test_standard_table_uses_custom_html_and_keeps_table_shape() -> None:
         'padding:5px 10px;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;text-align:left;">内容</td>'
         in save_file
     )
-    assert save_file.endswith("</table></figure></div>\n<!-- /wp:html -->")
+    assert save_file.endswith("</table>\n  </figure>\n</div>\n<!-- /wp:html -->")
     assert "has-fixed-layout" not in save_file
     assert "min-width:100%" not in save_file
     assert "<strong>" not in save_file

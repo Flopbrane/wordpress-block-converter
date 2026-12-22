@@ -12,6 +12,7 @@ from html import escape
 from typing import Any, LiteralString
 
 from blocks.anchor import is_valid_anchor
+from blocks.readable_html import format_generated_breaks
 from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.rule_loader import render_template as _template
 
@@ -22,6 +23,7 @@ def format_inline_text(
     convert_inline_code: bool = False,
     convert_inline_anchor: bool = False,
     convert_inline_image: bool = False,
+    readable_breaks: bool = True,
 ) -> str:
     """本文中の文字を安全に整形し、リンクをHTMLに変換します。"""
     if line_break_html is None:
@@ -93,7 +95,8 @@ def format_inline_text(
         )
     )
     safe_text: LiteralString = "".join(parts)
-    return line_break_html.join(safe_text.splitlines())
+    html = line_break_html.join(safe_text.splitlines())
+    return format_generated_breaks(html) if readable_breaks else html
 
 
 def has_inline_anchor(text: str) -> bool:

@@ -22,6 +22,7 @@ from blocks.list_block import create_list_block, normalize_adjacent_list_blocks
 from blocks.media import create_audio_block, create_file_block, create_video_block
 from blocks.paragraph import create_paragraph_block
 from blocks.quote import create_quote_block
+from blocks.readable_html import format_generated_breaks, format_generated_css
 from blocks.separator import create_separator_block
 from blocks.spacer import create_spacer_block
 from blocks.table import create_table_block_from_rows
@@ -435,7 +436,7 @@ def _create_explicit_paragraph_block(text: str) -> str:
     return _template(
         "converters.wp_txt_converter",
         "create_explicit_paragraph_block",
-        safe_text=safe_text,
+        safe_text=format_generated_breaks(safe_text),
     )
 
 
@@ -469,8 +470,8 @@ def _create_box_block(text: str) -> str:
     return _template(
         "converters.wp_txt_converter",
         "create_box_block",
-        style=style,
-        safe_text=safe_text,
+        style=format_generated_css(style),
+        safe_text=format_generated_breaks(safe_text),
     )
 
 
@@ -491,11 +492,15 @@ def _create_note_box_block(
     html = _template(
         "converters.wp_txt_converter",
         "create_note_box_block_html",
-        style=style,
+        style=format_generated_css(style),
         safe_label=safe_label,
         safe_text=safe_text,
     )
-    return _template("converters.wp_txt_converter", "create_note_box_block", html=html)
+    return _template(
+        "converters.wp_txt_converter",
+        "create_note_box_block",
+        html=format_generated_breaks(html),
+    )
 
 
 def _format_box_text(text: str) -> str:

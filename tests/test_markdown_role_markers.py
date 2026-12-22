@@ -47,8 +47,8 @@ def test_role_border_style_and_width_keep_other_defaults() -> None:
         'line-height:1.8;font-size:inherit")\n説明\n@@@END'
     )
     assert "border-style:dashed;" in save_file
-    assert "border-width:2px;border-left-width:4px;" in save_file
-    assert "color:#24445C;background-color:#E8F4FC;" in save_file
+    assert "border-width:2px;\nborder-left-width:4px;" in save_file
+    assert "color:#24445C;\nbackground-color:#E8F4FC;" in save_file
 
 
 def test_table_style_and_following_paragraph_are_independent() -> None:
@@ -244,7 +244,7 @@ def test_callout_lines_have_no_paragraph_tags(role: str) -> None:
         f"before\n@@@{role}\na\nb\nc\n\nd\n\n\ne\n@@@END\nafter"
     )
     frame = save_file.split("<!-- wp:html -->", 1)[1].split("<!-- /wp:html -->", 1)[0]
-    assert "a<br>b<br>c\n<br><br>\nd\n<br><br><br>\ne" in frame
+    assert "a<br>\nb<br>\nc\n<br><br>\nd\n<br><br><br>\ne" in frame
     assert "<p" not in frame and "wp:paragraph" not in frame
     assert save_file.count("<!-- wp:paragraph -->") == 2
     assert "<p>before</p>" in save_file and "<p>after</p>" in save_file

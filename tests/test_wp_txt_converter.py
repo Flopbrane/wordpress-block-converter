@@ -110,8 +110,8 @@ def test_convert_wp_txt_english_semantic_blocks() -> None:
     assert "<li>First</li>" in save_file
     assert "<!-- wp:html -->" in save_file
     assert "Box text" in save_file
-    assert "<strong>Notice</strong><br>Notice text" in save_file
-    assert "<strong>Supplement</strong><br>Supplement text" in save_file
+    assert "<strong>Notice</strong><br>\nNotice text" in save_file
+    assert "<strong>Supplement</strong><br>\nSupplement text" in save_file
     assert "<li>Open editor</li>" in save_file
     assert "[List]" not in save_file
     assert "[Notice]" not in save_file
@@ -214,7 +214,7 @@ def test_convert_wp_txt_ordered_list_and_quote() -> None:
     assert '<ol class="wp-block-list">' in save_file
     assert "<li>最初</li>" in save_file
     assert "<!-- wp:quote -->" in save_file
-    assert "引用文です。<br>2行目です。" in save_file
+    assert "引用文です。<br>\n2行目です。" in save_file
 
 
 def test_convert_wp_txt_code_block_uses_wp_code_and_keeps_quotes() -> None:
@@ -331,7 +331,7 @@ def test_convert_wp_txt_explicit_paragraph_keeps_blank_line_as_double_break() ->
     save_file = convert_wp_txt_to_gutenberg(load_file)
 
     assert "<!-- wp:paragraph -->" in save_file
-    assert "<p>1行目です。<br>2行目です。<br><br>3行目です。</p>" in save_file
+    assert "<p>1行目です。<br>\n2行目です。<br><br>\n3行目です。</p>" in save_file
     assert "<!-- /wp:paragraph -->" in save_file
 
 
@@ -365,8 +365,8 @@ def test_convert_wp_txt_box_wraps_text_in_styled_html_block() -> None:
 
     assert "<!-- wp:html -->" in save_file
     assert '<div style="display:inline-block;border:1px solid #999;padding:16px;' in save_file
-    assert "注意文です。<br>&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;" in save_file
-    assert "<br><br>次の段落です。" in save_file
+    assert "注意文です。<br>\n&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;" in save_file
+    assert "<br><br>\n次の段落です。" in save_file
     assert "<script>" not in save_file
     assert "[囲い込み]" not in save_file
     assert "[/囲い込み]" not in save_file
@@ -389,7 +389,7 @@ def test_convert_wp_txt_box_keeps_inner_text_as_plain_html_without_wp_comments()
     assert save_file.count("<!-- /wp:html -->") == 1
     assert "<!-- wp:paragraph -->" not in save_file
     assert "<!-- wp:list -->" not in save_file
-    assert "最初の段落です。<br><br>・確認1<br>・確認2" in save_file
+    assert "最初の段落です。<br><br>\n・確認1<br>\n・確認2" in save_file
 
 
 def test_convert_wp_txt_html_exec_block_keeps_raw_html() -> None:
@@ -432,8 +432,8 @@ def test_convert_wp_txt_notice_and_supplement_blocks() -> None:
 
     assert save_file.count("<!-- wp:html -->") == 2
     assert save_file.count('<div style="display:inline-block;') == 2
-    assert "<strong>注意</strong><br>保存前に確認してください。" in save_file
-    assert "<strong>補足</strong><br>必要に応じて使います。" in save_file
+    assert "<strong>注意</strong><br>\n保存前に確認してください。" in save_file
+    assert "<strong>補足</strong><br>\n必要に応じて使います。" in save_file
     assert "[注意]" not in save_file
     assert "[補足]" not in save_file
 
@@ -454,7 +454,7 @@ def test_convert_wp_txt_notice_keeps_multiline_text_inside_single_html_block() -
     assert save_file.count("<!-- /wp:html -->") == 1
     assert "<!-- wp:paragraph -->" not in save_file
     assert "<!-- wp:list -->" not in save_file
-    assert "保存前に確認してください。<br><br>1. HTMLブロックを閉じる<br>2. 下書き保存する" in save_file
+    assert "保存前に確認してください。<br><br>\n1. HTMLブロックを閉じる<br>\n2. 下書き保存する" in save_file
 
 
 def test_convert_wp_txt_steps_block_to_ordered_list() -> None:

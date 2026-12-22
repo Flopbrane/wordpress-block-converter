@@ -23,6 +23,7 @@ from blocks.code import (
 from blocks.html_block import create_html_block
 from blocks.inline import format_inline_text, has_inline_anchor, has_inline_image
 from blocks.list_block import create_list_block, normalize_adjacent_list_blocks
+from blocks.readable_html import format_generated_breaks
 from converters.markdown_layout_converter import convert_markdown_layout_to_gutenberg
 from converters.markdown_renderer import EditableMarkdownRenderer
 from converters.markdown_role_markers import RoleMarkerError, expand_role_markers
@@ -497,12 +498,20 @@ def _render_paragraph(block: ParsedBlock, md: MarkdownIt, env: dict[str, Any]) -
 
 def _normalize_paragraph_breaks(html: str) -> str:
     """段落中の改行を従来のWordPress表示に合わせます。"""
-    return html.replace(
-        _template("converters.markdown_it_converter", "normalize_paragraph_breaks_3"),
-        _template("converters.markdown_it_converter", "normalize_paragraph_breaks_4"),
-    ).replace(
-        _template("converters.markdown_it_converter", "normalize_paragraph_breaks"),
-        _template("converters.markdown_it_converter", "normalize_paragraph_breaks_2"),
+    return format_generated_breaks(
+        html.replace(
+            _template(
+                "converters.markdown_it_converter", "normalize_paragraph_breaks_3"
+            ),
+            _template(
+                "converters.markdown_it_converter", "normalize_paragraph_breaks_4"
+            ),
+        ).replace(
+            _template("converters.markdown_it_converter", "normalize_paragraph_breaks"),
+            _template(
+                "converters.markdown_it_converter", "normalize_paragraph_breaks_2"
+            ),
+        )
     )
 
 

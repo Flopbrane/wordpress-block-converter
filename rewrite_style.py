@@ -25,6 +25,8 @@ def apply_rewrite_style(
     save_file: str,
     mode: str = hi_security_rules.NORMAL_MODE,
     correct_data_path: str | Path | None = None,
+    *,
+    preserve_breaks: bool = False,
 ) -> str:
     """modeに応じて、WordPressに貼りやすい表示スタイルへ整えます。"""
     normalized_mode: str = normalize_conversion_mode(mode)
@@ -37,6 +39,7 @@ def apply_rewrite_style(
         lambda paragraph_match: _rewrite_paragraph_block(
             paragraph_match,
             code_wrap_ignore_words,
+            preserve_breaks,
         ),
         save_file,
     )
@@ -148,26 +151,33 @@ def _create_heading_block(level: int, attrs: str, text: str) -> str:
 def _rewrite_paragraph_block(
     paragraph_match: re.Match[str],
     code_wrap_ignore_words: set[str],
+    preserve_breaks: bool = False,
 ) -> str:
     start_comment: str | Any = paragraph_match.group(1)
     start_tag: str | Any = paragraph_match.group(2)
     body: str | Any = paragraph_match.group(3)
     end_tag: str | Any = paragraph_match.group(4)
     end_comment: str | Any = paragraph_match.group(5)
-    rewritten_body: str = _rewrite_paragraph_body(body, code_wrap_ignore_words)
+    rewritten_body: str = _rewrite_paragraph_body(
+        body, code_wrap_ignore_words, preserve_breaks
+    )
     return f"{start_comment}{start_tag}{rewritten_body}{end_tag}{end_comment}"
 
 
-def _rewrite_paragraph_body(body: str, code_wrap_ignore_words: set[str]) -> str:
+def _rewrite_paragraph_body(
+    body: str, code_wrap_ignore_words: set[str], preserve_breaks: bool = False
+) -> str:
     rewritten_lines: list[str] = []
     found_first_text_line = False
 
     for line in body.splitlines():
-        if line.strip() and found_first_text_line:
+        if line.strip() and found_first_text_line and not preserve_breaks:
             line: str = _remove_leading_spaces(line)
         elif line.strip():
             found_first_text_line = True
-        rewritten_lines.append(_rewrite_paragraph_line(line, code_wrap_ignore_words))
+        rewritten_lines.append(
+            _rewrite_paragraph_line(line, code_wrap_ignore_words, preserve_breaks)
+        )
 
     return "\n".join(rewritten_lines)
 
@@ -176,13 +186,20 @@ def _remove_leading_spaces(line: str) -> str:
     return _rule("rewrite_style", "LEADING_SPACE_PATTERN").sub("", line)
 
 
-def _rewrite_paragraph_line(line: str, code_wrap_ignore_words: set[str]) -> str:
+def _rewrite_paragraph_line(
+    line: str, code_wrap_ignore_words: set[str], preserve_breaks: bool = False
+) -> str:
     trailing_break = ""
     break_match: re.Match[str] | None = _rule(
         "rewrite_style", "TRAILING_BREAKS_PATTERN"
     ).search(line)
     if break_match:
-        trailing_break: str = _select_line_break(line[: break_match.start()])
+        # 新規生成HTMLのソース改行を理由に、表示上のBR数を変えないようにします。
+        trailing_break: str = (
+            break_match.group(0)
+            if preserve_breaks
+            else _select_line_break(line[: break_match.start()])
+        )
         line = line[: break_match.start()]
 
     rewritten_line: str = _rewrite_inline_code_scope(line)

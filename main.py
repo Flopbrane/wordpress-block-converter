@@ -64,7 +64,11 @@ def convert_file(
     save_file: str = converter(load_file)
     if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
-    save_file = apply_rewrite_style(save_file, normalized_mode)
+    save_file = apply_rewrite_style(
+        save_file,
+        normalized_mode,
+        preserve_breaks=converter.__module__ != "converters.html_converter",
+    )
 
     write_save_file(save_file_path, save_file)
 
@@ -83,7 +87,11 @@ def convert_text_content(
     save_file: str = converter(load_file)
     if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
-    return apply_rewrite_style(save_file, normalized_mode)
+    return apply_rewrite_style(
+        save_file,
+        normalized_mode,
+        preserve_breaks=converter.__module__ != "converters.html_converter",
+    )
 
 
 def main() -> None:

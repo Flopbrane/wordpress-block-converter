@@ -232,7 +232,7 @@ def test_convert_file_prewp_txt_prefers_prewp_parser_for_explicit_paragraph(
     convert_file(load_file_path, save_file_path)
 
     save_file = save_file_path.read_text(encoding="utf-8")
-    assert "<p>1行目です。<br><br>2行目です。</p>" in save_file
+    assert "<p>1行目です。<br><br>\n2行目です。</p>" in save_file
 
 
 def test_convert_text_content_supports_prewp_without_file_save() -> None:
