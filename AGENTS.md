@@ -127,6 +127,15 @@ Example:
 
 ## Safety Policy
 
+### Cloud development workflow
+
+- After authorized changes in the cloud workspace, commit them, push a feature
+  branch to `Flopbrane/wordpress-block-converter`, and create a pull request.
+- This workflow is authorized by the user; do not ask again for routine push and
+  pull request creation within the requested scope.
+- Leave merging to the user. Include focused test results and unverified items
+  in the pull request description.
+
 Before changing behavior, explain what will change.
 
 When adding code, keep changes small and testable.
@@ -134,6 +143,12 @@ When adding code, keep changes small and testable.
 Do not delete files unless explicitly requested.
 
 ## Test Policy
+
+For `module_cleaner.py`, keep deletion limited to allowlisted individual files
+verified against installation snapshots. Keep drafts, outputs, models, dictionaries,
+logs, and installation records. Reject links/reparse points (including ancestors),
+hard links, and changed files. Do not restore recursive directory deletion.
+Use temporary folders for cleaner tests; never use the user's actual data.
 
 When possible, add small sample tests or manual test examples.
 
