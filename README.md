@@ -333,6 +333,8 @@ No external packages are required.
 
 ## Usage
 
+Normal mode preserves trusted HTML and is not a sanitizer. Middle/office and High-Security/hi-security validate final HTML after style rewriting. See [WC-05](security/WC-05.md) for URL policy, entry points and remaining verification.
+
 ### GUI Mode
 
 Run:

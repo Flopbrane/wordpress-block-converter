@@ -15,6 +15,7 @@ from typing import Any
 
 import dictionaries.hi_security_dict as hi_security_rules
 from blocks.anchor import is_valid_anchor
+from converters.safe_output import is_safe_url, validate_safe_output
 from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.rule_loader import render_template as _template
 
@@ -45,7 +46,7 @@ def apply_hi_security_filter(save_file: str) -> str:
     parser = HiSecurityHTMLFilter()
     parser.feed(save_file)
     parser.close()
-    return parser.get_html().strip()
+    return validate_safe_output(parser.get_html().strip())
 
 
 def _convert_embed_block_to_link(embed_match: re.Match[str]) -> str:
@@ -388,6 +389,11 @@ def _filter_attributes(
         clean_name = name.lower().strip()
         clean_value = (value or "").strip()
 
+        if clean_name in {"href", "src"} and not is_safe_url(
+            value or "", image=clean_name == "src"
+        ):
+            continue
+
         if clean_name in hi_security_rules.BLOCKED_ATTRIBUTES:
             continue
 
@@ -421,6 +427,10 @@ def _has_attribute(attrs: list[tuple[str, str]], name: str) -> bool:
 
 def _is_allowed_url(url: str, allowed_prefixes: tuple[str, ...]) -> bool:
     lower_url = url.lower()
+    if not is_safe_url(
+        url, image=allowed_prefixes == hi_security_rules.ALLOWED_SRC_PREFIXES
+    ):
+        return False
     if lower_url.startswith(hi_security_rules.BLOCKED_URL_PREFIXES):
         return False
 
