@@ -28,10 +28,23 @@ _NEW_RULES = {
     ("converters.markdown_it_converter", "TABLE_BOUNDARY_ROW"),
     ("converters.markdown_it_converter", "TABLE_BOUNDARY_DIVIDER"),
 }
+MAX_DICTIONARY_BYTES = 2 * 1024 * 1024
+MAX_DICTIONARY_DEPTH = 64
+MAX_DICTIONARY_NODES = 100_000
+MAX_REGEX_CHARACTERS = 8192
+MAX_TEMPLATE_RESULT = 64 * 1024 * 1024
 
 
 def dictionary_path(name: str) -> Path:
     """exeと同じ階層の辞書を優先し、なければ同梱辞書を使います。"""
+    if (
+        Path(name).is_absolute()
+        or ".." in Path(name).parts
+        or "\\" in name
+        or ":" in name
+        or "\x00" in name
+    ):
+        raise ValueError("辞書名は辞書フォルダー内の相対パスにしてください。")
     if getattr(sys, "frozen", False):
         external = Path(sys.executable).resolve().parent / "dictionaries"
         if external.is_dir():
@@ -56,14 +69,22 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 @lru_cache(maxsize=16)
-def _read_json(load_file_path: Path, modified: int, size: int) -> dict[str, Any]:
-    del modified, size
+def _read_json(
+    load_file_path: Path, modified: int, size: int, changed: int
+) -> dict[str, Any]:
+    del modified, size, changed
     try:
+        with load_file_path.open("rb") as load_file:
+            load_bytes = load_file.read(MAX_DICTIONARY_BYTES + 1)
+        if len(load_bytes) > MAX_DICTIONARY_BYTES:
+            raise ValueError("辞書サイズが上限を超えています。")
         load_data = json.loads(
-            load_file_path.read_text(encoding="utf-8-sig"),
+            load_bytes.decode("utf-8-sig"),
             object_pairs_hook=_unique_object,
+            parse_constant=_invalid_constant,
         )
-    except (ValueError, OSError) as error:
+        _validate_json_structure(load_data)
+    except (ValueError, OSError, RecursionError) as error:
         raise ValueError(
             f"変換辞書を読み込めません: {load_file_path}\n{error}"
         ) from error
@@ -72,6 +93,28 @@ def _read_json(load_file_path: Path, modified: int, size: int) -> dict[str, Any]
             f"変換辞書の先頭はJSONオブジェクトにしてください: {load_file_path}"
         )
     return load_data
+
+
+def _invalid_constant(value: str) -> Any:
+    raise ValueError("辞書に非有限数は使用できません。")
+
+
+def _validate_json_structure(load_data: Any) -> None:
+    stack = [(load_data, 0)]
+    nodes = 0
+    while stack:
+        value, depth = stack.pop()
+        nodes += 1
+        if depth > MAX_DICTIONARY_DEPTH or nodes > MAX_DICTIONARY_NODES:
+            raise ValueError("辞書の階層・項目数が上限を超えています。")
+        children = (
+            value.values()
+            if isinstance(value, dict)
+            else value
+            if isinstance(value, list)
+            else ()
+        )
+        stack.extend((child, depth + 1) for child in children)
 
 
 def load_json(name: str) -> dict[str, Any]:
@@ -84,12 +127,16 @@ def load_json_path(load_file_path: Path) -> dict[str, Any]:
         info = load_file_path.stat()
     except OSError as error:
         raise ValueError(f"変換辞書が見つかりません: {load_file_path}") from error
-    return _read_json(load_file_path, info.st_mtime_ns, info.st_size)
+    if info.st_size > MAX_DICTIONARY_BYTES:
+        raise ValueError(f"辞書サイズが上限を超えています: {load_file_path}")
+    return _read_json(load_file_path, info.st_mtime_ns, info.st_size, info.st_ctime_ns)
 
 
 def get_rule(section: str, name: str, _seen: tuple[str, ...] = ()) -> Any:
     """記法・色・変換先関数などをJSONから取得します。"""
     key = section + "." + name
+    if len(_seen) > MAX_DICTIONARY_DEPTH:
+        raise ValueError("辞書の参照階層が上限を超えています。")
     if name.startswith("__"):
         raise AttributeError(name)
     if key in _seen:
@@ -100,17 +147,13 @@ def get_rule(section: str, name: str, _seen: tuple[str, ...] = ()) -> Any:
     if section not in data:
         raise AttributeError(f"変換辞書に項目がありません: {key}")
     if not isinstance(data[section], dict):
-        raise TypeError(
-            f"{STANDARD_RULES}: {section} はJSONオブジェクトにしてください"
-        )
+        raise TypeError(f"{STANDARD_RULES}: {section} はJSONオブジェクトにしてください")
     if name not in data[section]:
         raise AttributeError(f"変換辞書に項目がありません: {key}")
     try:
         return _decode(data[section][name], (*_seen, key))
     except (TypeError, KeyError, AttributeError, ImportError, re.error) as error:
-        raise ValueError(
-            f"{STANDARD_RULES} の値が不正です: {key}\n{error}"
-        ) from error
+        raise ValueError(f"{STANDARD_RULES} の値が不正です: {key}\n{error}") from error
 
 
 def _decode(value: Any, seen: tuple[str, ...]) -> Any:
@@ -131,7 +174,12 @@ def _decode(value: Any, seen: tuple[str, ...]) -> Any:
             if flag not in ("IGNORECASE", "MULTILINE", "DOTALL", "ASCII", "VERBOSE"):
                 raise ValueError(f"未対応の正規表現フラグ: {flag}")
             flags |= getattr(re, flag)
-        return re.compile(_decode(value["pattern"], seen), flags)
+        pattern = _decode(value["pattern"], seen)
+        if not isinstance(pattern, str) or len(pattern) > MAX_REGEX_CHARACTERS:
+            raise ValueError(
+                "辞書の正規表現が文字列ではないか、長さ上限を超えています。"
+            )
+        return re.compile(pattern, flags)
     if kind == "converter":
         module, name = value["name"].split(":", 1)
         if not re.fullmatch(r"blocks\.[a-z_]+", module) or not re.fullmatch(
@@ -165,11 +213,16 @@ def render_template(section: str, name: str, **values: Any) -> str:
         template = data[section][name]
         if not isinstance(template, str):
             raise TypeError("ひな型は文字列にしてください")
+        estimated_length = len(template)
         for _, field, spec, conversion in Formatter().parse(template):
             if field is not None and (not field.isidentifier() or spec or conversion):
                 raise ValueError(
                     f"ひな型の差し込みは {{名前}} の形式にしてください: {field}"
                 )
+            if field is not None:
+                estimated_length += len(str(values[field]))
+                if estimated_length > MAX_TEMPLATE_RESULT:
+                    raise ValueError("ひな型の展開結果が上限を超えています。")
         return template.format_map(values)
     except (KeyError, ValueError, TypeError) as error:
         raise ValueError(
