@@ -615,6 +615,11 @@ Replace `--dry-run` with `--clean` to review the list and type `DELETE`.
 `--yes` skips the prompt but keeps validation. Incomplete legacy records are refused;
 do not fabricate missing records to enable deletion.
 
+The installer records integer `mtime_ns` values and the cleaner compares them
+without rounding. Same-size edits within one second are retained when the file
+timestamp differs. Missing precision in either the post-install record or diff
+keeps that file; never infer old timestamps from the current file or display text.
+
 This reduces accidental deletion; writable local manifests are not proof against
 an attacker who can alter all records. A narrow check/unlink race remains.
 Native Windows junction behavior and packaged EXEs have not been tested.
