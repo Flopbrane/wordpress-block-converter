@@ -593,6 +593,8 @@ No license has been selected yet.
 
 ## `@@@` role markers in Markdown drafts
 
+External diagram libraries are disabled by default; Mermaid, maps and STL retain source text. To opt in for trusted drafts, set `visual_security.allow_external_scripts` to `true` in `dictionaries/replace_dict/replace_blocks.json`. See [WC-04](security/WC-04.md) for limits and unverified behavior.
+
 Indentation spans inside callouts use `display:inline-block`.
 Generated `@@@` callout frames and PRE-WP box/notice/supplement frames also use `display:inline-block`.
 
