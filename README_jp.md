@@ -324,6 +324,8 @@ JSONの構造データから、WordPressの基本ブロックを生成します�
 
 ## 使い方
 
+安全モードのURL・最終出力検査を強化しました。Normalは信頼できる原稿の表現維持用です。Middle/officeとHigh-Security/hi-securityは安全化後の書式調整結果も検査します。WordPress側の権限やブラウザーによる違いと許可URLの範囲は [WC-05記録](security/WC-05.md) を参照してください。
+
 ### GUIで使う場合
 
 ```powershell

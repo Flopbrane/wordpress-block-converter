@@ -18,6 +18,7 @@ import converters.document_converter as document_converter_rules
 import dictionaries.hi_security_dict as hi_security_rules
 from converters.document_converter import convert_document_to_markdown
 from converters.hi_security_filter import apply_hi_security_filter
+from converters.safe_output import requires_safe_output, validate_safe_output
 from dictionaries.hi_security_dict import normalize_conversion_mode
 from file_checker import select_converter
 from gui_maker import run_gui
@@ -64,9 +65,10 @@ def convert_file(
     save_file: str = converter(load_file)
     if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
-    save_file = apply_rewrite_style(
+    save_file = _rewrite_with_final_check(
         save_file,
         normalized_mode,
+        requested_mode=mode,
         preserve_breaks=converter.__module__ != "converters.html_converter",
     )
 
@@ -87,11 +89,27 @@ def convert_text_content(
     save_file: str = converter(load_file)
     if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
-    return apply_rewrite_style(
+    save_file = _rewrite_with_final_check(
         save_file,
         normalized_mode,
+        requested_mode=mode,
         preserve_breaks=converter.__module__ != "converters.html_converter",
     )
+    return save_file
+
+
+def _rewrite_with_final_check(
+    save_file: str,
+    mode: str,
+    *,
+    requested_mode: str,
+    preserve_breaks: bool = False,
+) -> str:
+    """書式調整と最終検査をまとめ、保存の責務と分離します。"""
+    result = apply_rewrite_style(save_file, mode, preserve_breaks=preserve_breaks)
+    if requires_safe_output(requested_mode):
+        validate_safe_output(result)
+    return result
 
 
 def main() -> None:
