@@ -87,17 +87,19 @@ def delete_candidates(app_root: Path) -> list[Path]:
             installed = after.get(recorded_path)
             if recorded_path in before or installed is None:
                 raise ValueError("File was not newly added by installation.")
+            # 秒単位の表示用mtimeから精度を推定したり、現在値で補完したりしません。
+            if (
+                type(item.get("mtime_ns")) is not int
+                or type(installed.get("mtime_ns")) is not int
+            ):
+                raise ValueError("High-precision installation timestamp is missing.")
             if not installed["owned_by_this_app"] or any(
-                installed[key] != item[key] for key in ("path", "size_bytes", "mtime")
+                installed[key] != item[key]
+                for key in ("path", "size_bytes", "mtime", "mtime_ns")
             ):
                 raise ValueError("Installation records disagree.")
             signature = file_signature(candidate_path)
-            mtime = (
-                datetime.fromtimestamp(candidate_path.stat().st_mtime)
-                .astimezone()
-                .isoformat(timespec="seconds")
-            )
-            if signature[2] != item["size_bytes"] or mtime != item["mtime"]:
+            if signature[2] != item["size_bytes"] or signature[3] != item["mtime_ns"]:
                 raise ValueError("File has changed since installation.")
         except FileNotFoundError:
             continue
