@@ -509,6 +509,8 @@ https://www.youtube.com/watch?v=dQw4w9WgXcQ
 
 ## フォルダ構成
 
+保存は一時ファイルからの置換方式になりました。変換元と同一先、リンク先への変換保存を拒否し、不正なJSON辞書や上限超過はエラーで知らせます。上限と未検証事項は [WC-06記録](security/WC-06.md) を参照してください。
+
 ```text
 wp_converter/
 ├─ main.py

@@ -23,7 +23,12 @@ from file_checker import select_converter
 from gui_maker import run_gui
 from repair_mode import repair_wordpress_html
 from rewrite_style import apply_rewrite_style
-from storage import read_load_file, write_save_file
+from storage import (
+    read_load_file,
+    validate_conversion_paths,
+    validate_load_data,
+    write_save_file,
+)
 from text_editor.main import run_text_editor
 
 
@@ -36,6 +41,7 @@ def convert_file(
     """ファイルの拡張子に応じて、WordPress Gutenberg向けHTMLへ変換します。"""
     load_file_path = Path(load_file_path)
     save_file_path = Path(save_file_path)
+    validate_conversion_paths(load_file_path, save_file_path)
 
     if mode not in hi_security_rules.CONVERSION_MODES:
         raise ValueError(f"対応していない変換モードです: {mode}")
@@ -48,16 +54,22 @@ def convert_file(
         if repair_mode:
             raise ValueError("文書ファイルは修復モードでは使用できません。")
         if save_file_path.suffix.lower() not in {".md", ".markdown"}:
-            raise ValueError("文書ファイルは先に Markdown（.md）として保存し、編集後に WordPress HTML へ変換してください。")
+            raise ValueError(
+                "文書ファイルは先に Markdown（.md）として保存し、編集後に WordPress HTML へ変換してください。"
+            )
         if load_file_path.resolve() == save_file_path.resolve():
             raise ValueError("変換元の文書ファイルは上書きできません。")
-        write_save_file(save_file_path, convert_document_to_markdown(load_file_path))
+        write_save_file(
+            save_file_path,
+            convert_document_to_markdown(load_file_path),
+            load_file_path=load_file_path,
+        )
         return
 
     load_file: str = read_load_file(load_file_path)
     if repair_mode:
         save_file = repair_wordpress_html(load_file, normalized_mode)
-        write_save_file(save_file_path, save_file)
+        write_save_file(save_file_path, save_file, load_file_path=load_file_path)
         return
 
     converter: Callable[[str], str] = select_converter(load_file_path, load_file)
@@ -70,7 +82,7 @@ def convert_file(
         preserve_breaks=converter.__module__ != "converters.html_converter",
     )
 
-    write_save_file(save_file_path, save_file)
+    write_save_file(save_file_path, save_file, load_file_path=load_file_path)
 
 
 def convert_text_content(
@@ -79,6 +91,7 @@ def convert_text_content(
     mode: str = hi_security_rules.NORMAL_MODE,
 ) -> str:
     """保存前の文字列を、ファイルI/OなしでWordPress Gutenberg向けHTMLへ変換します。"""
+    validate_load_data(load_file)
     if mode not in hi_security_rules.CONVERSION_MODES:
         raise ValueError(f"対応していない変換モードです: {mode}")
     normalized_mode: str = normalize_conversion_mode(mode)
@@ -107,8 +120,12 @@ def main() -> None:
         default=hi_security_rules.NORMAL_MODE,
         help="変換モードを選びます",
     )
-    parser.add_argument("--gui", action="store_true", help="ファイル選択画面で変換します")
-    parser.add_argument("--repair", action="store_true", help="既存のWordPressコードを修復します")
+    parser.add_argument(
+        "--gui", action="store_true", help="ファイル選択画面で変換します"
+    )
+    parser.add_argument(
+        "--repair", action="store_true", help="既存のWordPressコードを修復します"
+    )
     parser.add_argument(
         "--edit-text",
         action="store_true",

@@ -520,6 +520,8 @@ https://www.youtube.com/watch?v=dQw4w9WgXcQ
 
 ## Project Structure
 
+Conversion saves reject source/destination aliases and linked targets. Writes use a temporary sibling file followed by replacement; invalid or oversized dictionaries are reported. See [WC-06](security/WC-06.md) for limits and remaining verification.
+
 ```text
 wp_converter/
 ├─ main.py

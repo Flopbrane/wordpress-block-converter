@@ -16,6 +16,7 @@ from typing import Any
 import dictionaries.hi_security_dict as hi_security_rules
 from dictionaries.hi_security_dict import normalize_conversion_mode
 from dictionaries.rule_loader import get_rule as _rule
+from dictionaries.rule_loader import load_json_path
 from dictionaries.rule_loader import render_template as _template
 
 CORRECT_DATA_FILE_NAME = "correct_data.json"
@@ -57,12 +58,10 @@ def load_code_wrap_ignore_words(
     if load_path is None or not load_path.exists():
         return _rule("rewrite_style", "DEFAULT_CODE_WRAP_IGNORE_WORDS").copy()
 
-    try:
-        correct_data: dict[str, Any] = json.loads(
-            load_path.read_text(encoding="utf-8-sig")
-        )
-    except (OSError, json.JSONDecodeError):
-        return _rule("rewrite_style", "DEFAULT_CODE_WRAP_IGNORE_WORDS").copy()
+    correct_data = load_json_path(load_path)
+    words = correct_data.get("code_wrap_ignore_words")
+    if not isinstance(words, list) or any(not isinstance(word, str) for word in words):
+        raise ValueError("correct_data.jsonのcode_wrap_ignore_wordsは文字列の配列にしてください。")
 
     ignore_words: set[str] = _extract_code_wrap_ignore_words(correct_data)
     if not ignore_words:

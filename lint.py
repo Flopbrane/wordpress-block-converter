@@ -15,6 +15,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+from dictionaries.rule_loader import load_json_path
+
 try:
     import dictionaries.hi_security_dict as hi_security_rules
     import dictionaries.html_dict as html_rules
@@ -248,13 +250,9 @@ COMMON_HTML_ATTRIBUTE_TYPOS: dict[str, str] = {
 
 
 def _load_lint_reference() -> dict[str, Any]:
-    try:
-        data = json.loads(LINT_REFERENCE_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    if not LINT_REFERENCE_PATH.exists():
         return {}
-    if not isinstance(data, dict):
-        return {}
-    return data
+    return load_json_path(LINT_REFERENCE_PATH)
 
 
 def _reference_list(
