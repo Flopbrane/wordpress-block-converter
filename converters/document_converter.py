@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import codecs
+import io
 import re
 import shutil
 import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
+from time import monotonic
 from typing import Any
 from xml.etree import ElementTree as ET
 
+from converters import document_limits
 from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.rule_loader import render_template as _template
 
@@ -89,10 +92,15 @@ def _docx_paragraph(element: ET.Element, links: dict[str, str]) -> str:
 def convert_docx_to_markdown(load_file_path: str | Path) -> str:
     """DOCX の段落、見出し、表、外部リンクを Markdown に取り出します。"""
     try:
-        with zipfile.ZipFile(load_file_path) as archive:
-            body_xml = ET.fromstring(archive.read("word/document.xml"))
+        with zipfile.ZipFile(
+            io.BytesIO(document_limits.read_document(load_file_path))
+        ) as archive:
+            document_limits.validate_archive(archive)
+            body_xml = document_limits.read_archive_xml(archive, "word/document.xml")
             try:
-                rel_xml = ET.fromstring(archive.read("word/_rels/document.xml.rels"))
+                rel_xml = document_limits.read_archive_xml(
+                    archive, "word/_rels/document.xml.rels"
+                )
             except KeyError:
                 rel_xml = ET.Element("relationships")
     except (OSError, zipfile.BadZipFile, KeyError, ET.ParseError) as error:
@@ -158,7 +166,7 @@ def convert_docx_to_markdown(load_file_path: str | Path) -> str:
 
 def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
     """RTF の本文を Unicode と指定された ANSI コードページで読みます。"""
-    data = Path(load_file_path).read_bytes()
+    data = document_limits.read_document(load_file_path)
     if not data.lstrip().startswith(b"{\\rtf"):
         raise ValueError(f"RTF 形式ではありません: {load_file_path}")
     source = data.decode("latin-1")
@@ -193,11 +201,21 @@ def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
             pending.clear()
 
     pos = 0
+    iterations = 0
+    deadline = monotonic() + document_limits.MAX_RTF_SECONDS
+    command_pattern = re.compile(
+        _rule("converters.document_converter", "convert_rtf_to_markdown_pattern_3")
+    )
     while pos < len(source):
+        if iterations % 1024 == 0 and monotonic() > deadline:
+            raise ValueError("RTFの処理時間が上限を超えています。")
+        iterations += 1
         char = source[pos]
         if char == "{":
             flush()
             stack.append(stack[-1])
+            if len(stack) > document_limits.MAX_RTF_DEPTH:
+                raise ValueError("RTFのグループ階層が上限を超えています。")
             pos += 1
         elif char == "}":
             flush()
@@ -218,14 +236,9 @@ def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
                 continue
             flush()
             if next_char.isalpha():
-                command_match = re.match(
-                    _rule(
-                        "converters.document_converter",
-                        "convert_rtf_to_markdown_pattern_3",
-                    ),
-                    source[pos:],
-                )
-                assert command_match is not None
+                command_match = command_pattern.match(source, pos)
+                if command_match is None:
+                    raise ValueError("RTFの制御語が不正です。")
                 command, number = command_match.group(1), command_match.group(2)
                 if command in ignored:
                     stack[-1] = (True, stack[-1][1])
@@ -276,6 +289,7 @@ def convert_rtf_to_markdown(load_file_path: str | Path) -> str:
 
 def convert_doc_to_markdown(load_file_path: str | Path) -> str:
     """LibreOffice がある場合、旧 DOC を一時 DOCX に変換して読みます。"""
+    load_data = document_limits.read_document(load_file_path)
     executable = shutil.which("soffice") or shutil.which("libreoffice")
     if executable is None:
         for candidate in (
@@ -292,6 +306,8 @@ def convert_doc_to_markdown(load_file_path: str | Path) -> str:
             "または .docx として保存し直してください。"
         )
     with tempfile.TemporaryDirectory(prefix="wpconv_doc_") as temporary_dir:
+        staged_document = Path(temporary_dir) / Path(load_file_path).name
+        staged_document.write_bytes(load_data)
         profile = (Path(temporary_dir) / "profile").as_uri()
         try:
             result = subprocess.run(
@@ -299,16 +315,18 @@ def convert_doc_to_markdown(load_file_path: str | Path) -> str:
                     executable,
                     f"-env:UserInstallation={profile}",
                     "--headless",
+                    "--norestore",
                     "--convert-to",
                     "docx",
                     "--outdir",
                     temporary_dir,
-                    str(Path(load_file_path).resolve()),
+                    str(staged_document),
                 ],
                 capture_output=True,
                 text=True,
                 timeout=120,
                 check=False,
+                cwd=temporary_dir,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             raise ValueError(f".doc の変換に失敗しました: {load_file_path}") from error
