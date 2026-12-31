@@ -9,17 +9,18 @@ import sys
 from importlib.metadata import distributions, version
 from pathlib import Path
 
-# 2026-12-31に公式リリース情報を確認した系列。未確認の系列は自動採用しません。
-MINIMUM_PYTHON = {(3, 12): (3, 12, 16), (3, 14): (3, 14, 11)}
+# 3.12はWindows向け公式インストーラーの最終版を旧環境として維持。
+LEGACY_PYTHON = (3, 12, 10)
+PRIMARY_MINIMUM_PYTHON = (3, 14, 11)
 BUILD_PACKAGES = {"markdown-it-py": "4.4.0", "pyinstaller": "6.22.2"}
 
 
 def validate_python(python_version: tuple[int, int, int]) -> None:
-    minimum = MINIMUM_PYTHON.get(python_version[:2])
-    if minimum is None or python_version < minimum:
+    primary = python_version[:2] == (3, 14) and python_version >= PRIMARY_MINIMUM_PYTHON
+    if python_version != LEGACY_PYTHON and not primary:
         raise ValueError(
-            "ビルド用Pythonは3.12.16以上の3.12系、または3.14.11以上の3.14系を"
-            "別venvで使用してください。既存venvは更新・削除しないでください。"
+            "ビルド用Pythonは3.12.10（旧環境）または3.14.11以上の3.14系"
+            "（主力）を使用してください。既存venvは更新・削除しないでください。"
         )
 
 
@@ -48,6 +49,12 @@ def main() -> None:
     parser.add_argument("--save-file-path", type=Path)
     args = parser.parse_args()
     record = environment_record()
+    if sys.version_info[:3] == LEGACY_PYTHON:
+        print(
+            "注意: Python 3.12.10には後続のセキュリティ修正が含まれません。"
+            "配布ビルドは可能な限り3.14.11以降で検証してください。",
+            file=sys.stderr,
+        )
     if args.save_file_path:
         args.save_file_path.write_text(
             json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
