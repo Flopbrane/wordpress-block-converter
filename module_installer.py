@@ -136,6 +136,7 @@ def snapshot_files(app_root: Path) -> list[dict[str, Any]]:
             {
                 "path": str(file_path.resolve()),
                 "size_bytes": stat_result.st_size,
+                "mtime_ns": stat_result.st_mtime_ns,
                 "mtime": datetime.fromtimestamp(stat_result.st_mtime).astimezone().isoformat(timespec="seconds"),
                 "kind": kind,
                 "source": source,

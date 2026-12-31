@@ -109,6 +109,8 @@ def file_records(data: dict[str, Any], key: str) -> dict[Path, dict[str, Any]]:
             or type(item.get("delete_candidate")) is not bool
         ):
             raise ValueError("Invalid installation file record fields.")
+        if "mtime_ns" in item and type(item["mtime_ns"]) is not int:
+            raise ValueError("Installation mtime_ns must be an integer.")
         path = Path(item["path"])
         if path in records:
             raise ValueError("Duplicate installation file record.")
