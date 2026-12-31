@@ -10,6 +10,7 @@ import re
 
 import dictionaries.hi_security_dict as hi_security_rules
 from converters.hi_security_filter import apply_hi_security_filter
+from converters.safe_output import requires_safe_output, validate_safe_output
 from dictionaries.hi_security_dict import normalize_conversion_mode
 from rewrite_style import apply_rewrite_style
 
@@ -50,7 +51,10 @@ def repair_wordpress_html(load_file: str, mode: str = hi_security_rules.NORMAL_M
     if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
 
-    return apply_rewrite_style(save_file, normalized_mode)
+    save_file = apply_rewrite_style(save_file, normalized_mode)
+    if requires_safe_output(mode):
+        validate_safe_output(save_file)
+    return save_file
 
 
 def _repair_block_syntax(load_file: str) -> str:

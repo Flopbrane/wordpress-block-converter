@@ -13,7 +13,8 @@ from converters.markdown_converter import convert_markdown_to_gutenberg
 from main import convert_text_content
 
 
-def test_mermaid_diagrams_share_one_loader_and_keep_source() -> None:
+def test_mermaid_diagrams_share_one_loader_and_keep_source(monkeypatch) -> None:
+    monkeypatch.setattr("converters.markdown_it_converter.visual_options", lambda: {"allow_external_scripts": True})
     diagram = (
         'flowchart TD\n\n  P["記事の表"] --> Q["公開済みの記事を選び、名前を調べる"]\n\n'
         '  U["投稿者の表"] --> Q\n\n  Q --> R["記事タイトルと投稿者名の一覧"]'
@@ -43,7 +44,8 @@ def test_mermaid_source_remains_in_safe_mode_without_scripts() -> None:
     assert "<script" not in save_file and "cdn.jsdelivr.net" not in save_file
 
 
-def test_visual_fences_keep_sources_and_share_the_map_loader() -> None:
+def test_visual_fences_keep_sources_and_share_the_map_loader(monkeypatch) -> None:
+    monkeypatch.setattr("converters.markdown_it_converter.visual_options", lambda: {"allow_external_scripts": True})
     diagrams = {
         "svg": '<svg xmlns="http://www.w3.org/2000/svg"><title>円 &amp; 図</title><circle r="5"/></svg>',
         "geojson": '{"type":"Point","coordinates":[133.92,34.66]}',

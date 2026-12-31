@@ -602,4 +602,25 @@ Standalone `@@@` and other supported wp-conv single-line directives work without
 
 Markdown code fences now use a gray `<div>` frame and escaped `<pre><code>` text inside a Custom HTML block. The frame uses an 18px bold monospace font, a gray background and border, and horizontal scrolling; indentation, tabs, blank lines, and literal SQL `--` remain code. Fences inside an `@@@` callout, a list, or a quote receive the same inner code frame within their existing Custom HTML block. Indented code blocks and standalone one-line inline-code blocks retain their previous output. A closing fence followed by a semicolon is not a valid closing line; the Markdown linter warns at that line. Put the semicolon on the preceding SQL line and write the closing fence alone.
 
+## Cleaner safety (2026-12-31)
+
+`module_cleaner.py` removes only individual files under explicitly allowed runtime,
+module, and cache directories, corroborated by before/after installation snapshots.
+Drafts, outputs, models, dictionaries, logs, records, and directories are retained.
+Links, reparse points (including ancestors), hard links, and files whose size or
+modification time changed after installation are excluded.
+
+Run `python module_cleaner.py --dry-run --app-root "portable-app-folder"` first.
+Replace `--dry-run` with `--clean` to review the list and type `DELETE`.
+`--yes` skips the prompt but keeps validation. Incomplete legacy records are refused;
+do not fabricate missing records to enable deletion.
+
+This reduces accidental deletion; writable local manifests are not proof against
+an attacker who can alter all records. A narrow check/unlink race remains.
+Native Windows junction behavior and packaged EXEs have not been tested.
+
+External diagram libraries are disabled by default; Mermaid, maps and STL retain source text. To opt in for trusted drafts, set `visual_security.allow_external_scripts` to `true` in `dictionaries/replace_dict/replace_blocks.json`. See [WC-04](security/WC-04.md) for limits and unverified behavior.
+
+Normal mode preserves trusted HTML and is not a sanitizer. Middle/office and High-Security/hi-security validate final HTML after style rewriting. See [WC-05](security/WC-05.md) for URL policy, entry points and remaining verification.
+
 Conversion saves reject source/destination aliases and linked targets. Writes use a temporary sibling file followed by replacement; invalid or oversized dictionaries are reported. See [WC-06](security/WC-06.md) for limits and remaining verification.
