@@ -13,6 +13,7 @@ from html.entities import html5
 from typing import Any
 
 from blocks.html_block import create_html_block
+from blocks.visual_security import validate_visual_source
 from dictionaries.rule_loader import get_rule as _rule
 from dictionaries.rule_loader import render_template as _template
 
@@ -70,6 +71,7 @@ def create_framed_code_html(text: str, language: str = "") -> str:
     """コードの空白を守りながら、装飾したHTML枠を作ります。"""
     visual = _rule("blocks.code", "VISUAL_FENCES").get(language.casefold())
     if visual:
+        validate_visual_source(text, language.casefold())
         return (
             _template("blocks.code", visual["open"])
             + escape(text, quote=False)
