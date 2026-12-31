@@ -26,6 +26,7 @@ from converters.markdown_converter import convert_markdown_to_gutenberg
 from converters.wp_txt_converter import convert_wp_txt_to_gutenberg
 from lint import LintIssue as WpHtmlLintIssue
 from lint import lint_css, lint_wp_html
+from storage import read_load_file, validate_load_data, write_save_file
 from text_editor.linter import LintIssue, format_lint_issues, has_errors, lint_prewp_txt
 from text_editor.markdown_linter import lint_markdown
 from text_editor.marker_menu import MarkerMenu
@@ -78,6 +79,7 @@ def convert_editor_text_to_gutenberg(
     load_file_path: str | Path | None,
 ) -> str:
     """編集形式に対応するconverterでWordPress HTMLへ変換します。"""
+    validate_load_data(load_file)
     if is_markdown_editor_path(load_file_path):
         return convert_markdown_to_gutenberg(load_file)
     return convert_wp_txt_to_gutenberg(load_file)
@@ -187,7 +189,7 @@ class TextEditorFrame(tk.Frame):
             if path.suffix.lower() == ".pdf":
                 raise ValueError("PDF 本文の読み込みは今回の対象外です。")
             load_file = (convert_document_to_markdown(path) if path.suffix.lower() in document_converter_rules.DOCUMENT_EXTENSIONS
-                         else path.read_text(encoding="utf-8-sig"))
+                         else read_load_file(path))
         except LibreOfficeNotFoundError:
             offer_libreoffice_download(self.winfo_toplevel())
             return
@@ -288,8 +290,12 @@ class TextEditorFrame(tk.Frame):
                     parent=self.winfo_toplevel(),
                 )
 
-        save_file_path.parent.mkdir(parents=True, exist_ok=True)
-        save_file_path.write_text(save_file, encoding="utf-8")
+        try:
+            protected_path = self.current_file_path if self.current_file_path and self.current_file_path.suffix.lower() in ({".txt"} | document_converter_rules.DOCUMENT_EXTENSIONS) else None
+            write_save_file(save_file_path, save_file, load_file_path=protected_path)
+        except (OSError, ValueError, UnicodeError) as error:
+            messagebox.showerror("保存エラー", str(error), parent=self.winfo_toplevel())
+            return False
         self.current_file_path = save_file_path
         self._refresh_editor_mode()
         self.winfo_toplevel().title(f"text_editor - {save_file_path}")
@@ -307,7 +313,7 @@ class TextEditorFrame(tk.Frame):
             markdown_source_path = self.current_file_path
             if markdown_source_path is None:
                 return False
-            load_file = markdown_source_path.read_text(encoding="utf-8")
+            load_file = read_load_file(markdown_source_path)
         else:
             load_file = self.text_area.get("1.0", "end-1c")
             issues: list[AnyLintIssue] = self._run_lint(load_file)
@@ -341,11 +347,11 @@ class TextEditorFrame(tk.Frame):
 
         try:
             save_file = convert_editor_text_to_gutenberg(load_file, self.current_file_path)
-        except (ValueError, TypeError) as error:
+            write_save_file(save_file_path, save_file, load_file_path=self.current_file_path)
+        except (ValueError, TypeError, OSError) as error:
             messagebox.showerror("変換エラー", str(error), parent=self.winfo_toplevel())
             return False
 
-        Path(save_file_path).write_text(save_file, encoding="utf-8")
         if markdown_source_path is not None:
             complete_message = (
                 "Markdownを保存し、WordPress HTMLへ変換しました。\n\n"

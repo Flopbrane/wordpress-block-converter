@@ -662,3 +662,5 @@ Markdownの三連バッククォートなどで囲んだコードフェンスは
 ## JSON変換辞書
 
 記法と基準定義は `dictionaries/standard_dict`、出力するHTML・CSSは `dictionaries/replace_dict` にあります。配布版では、EXEと同じ階層にある辞書をRegex-Padで開き、JSONのキーと `{content}` などの差し込み名を保ってUTF-8で保存します。変更後はサンプルを変換して結果を確認します。[辞書ファイル案内](dictionaries/file_guide.md) [変換辞書の編集例](dictionaries/README_jp.md)
+
+保存は一時ファイルからの置換方式になりました。変換元と同一先、リンク先への変換保存を拒否し、不正なJSON辞書や上限超過はエラーで知らせます。上限と未検証事項は [WC-06記録](security/WC-06.md) を参照してください。
