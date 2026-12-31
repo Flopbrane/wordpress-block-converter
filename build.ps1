@@ -158,6 +158,10 @@ if ($DictionaryBackupData.Count -gt 0) {
 
 $BuildPython = Resolve-BuildPython -RequestedPython $PythonPath
 Write-Host "Build Python: $BuildPython"
+& $BuildPython (Join-Path $ProjectRoot "build_environment.py")
+if ($LASTEXITCODE -ne 0) {
+    throw "Build environment validation failed. Keep the existing venv and prepare a separate updated environment."
+}
 
 Push-Location $ProjectRoot
 try {
@@ -229,6 +233,10 @@ foreach ($ReadmeName in @("readme.txt", "readme_jp.txt")) {
 }
 
 Write-Host "Build completed: $ExecutablePath"
+& $BuildPython (Join-Path $ProjectRoot "build_environment.py") --save-file-path (Join-Path $DistRoot "build_environment.json")
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to record the build environment."
+}
 Write-Host "Bundled JSON verification: passed ($($RequiredDataFiles.Count) files)"
 Write-Host "Portable correct_data.json: $PortableCorrectDataPath"
 Write-Host "Editable dictionaries: $PortableDictionaryRoot"
