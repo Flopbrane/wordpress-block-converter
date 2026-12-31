@@ -644,6 +644,8 @@ Regex-Padの挿入メニューから `@@@INFO` などを入れると、変更可
 
 ## Markdownコードフェンスの灰色枠
 
+図形描画の外部ライブラリーは既定で無効です。Mermaid・地図・STLはソース表示を保持します。信頼できる原稿で外部描画を使う場合は、`dictionaries/replace_dict/replace_blocks.json` の `visual_security.allow_external_scripts` を `true` にしてください。上限・未検証事項は [WC-04記録](security/WC-04.md) を参照してください。
+
 言語名が `mermaid` のコードフェンスは、通常モードで図の描画用HTMLへ変換します。記事に含まれる図は、ブラウザーが jsDelivr から Mermaid を読み込んで描画します。WordPressでスクリプトが除去される場合や、安全モードで変換した場合は、図の定義がテキストで表示されます。
 
 通常モードでは、次の言語名も図として表示できます。図の描画に失敗した場合は元のコードが表示されます。

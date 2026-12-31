@@ -24,6 +24,7 @@ from blocks.html_block import create_html_block
 from blocks.inline import format_inline_text, has_inline_anchor, has_inline_image
 from blocks.list_block import create_list_block, normalize_adjacent_list_blocks
 from blocks.readable_html import format_generated_breaks
+from blocks.visual_security import visual_options
 from converters.markdown_layout_converter import convert_markdown_layout_to_gutenberg
 from converters.markdown_renderer import EditableMarkdownRenderer
 from converters.markdown_role_markers import RoleMarkerError, expand_role_markers
@@ -68,8 +69,15 @@ def convert_with_markdown_it(load_file: str) -> str:
     blocks = _prepare_toc(blocks)
     rendered = [_render_block(block, md, env) for block in blocks]
     diagram_scripts: dict[str, None] = {}
+    visual_count = 0
+    allow_external_scripts = visual_options()["allow_external_scripts"]
     for visual in _rule("blocks.code", "VISUAL_FENCES").values():
         opening = _template("blocks.code", visual["open"])
+        visual_count += sum(block.count(opening) for block in rendered)
+        if visual_count > 20:
+            raise ValueError("図形コードは1文書20個以内にしてください。")
+        if visual["script"] != "svg_script" and not allow_external_scripts:
+            continue
         if any(opening in block for block in rendered):
             diagram_scripts[visual["script"]] = None
     return _normalize_output(
