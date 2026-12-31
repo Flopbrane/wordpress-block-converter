@@ -601,3 +601,25 @@ Edit the `.md` or `.markdown` draft in Regex-Pad, then convert it with wp-conv. 
 Standalone `@@@` and other supported wp-conv single-line directives work without blank lines before or after them. The converter isolates each directive before Markdown parsing.
 
 Markdown code fences now use a gray `<div>` frame and escaped `<pre><code>` text inside a Custom HTML block. The frame uses an 18px bold monospace font, a gray background and border, and horizontal scrolling; indentation, tabs, blank lines, and literal SQL `--` remain code. Fences inside an `@@@` callout, a list, or a quote receive the same inner code frame within their existing Custom HTML block. Indented code blocks and standalone one-line inline-code blocks retain their previous output. A closing fence followed by a semicolon is not a valid closing line; the Markdown linter warns at that line. Put the semicolon on the preceding SQL line and write the closing fence alone.
+
+## Cleaner safety (2026-12-31)
+
+`module_cleaner.py` removes only individual files under explicitly allowed runtime,
+module, and cache directories, corroborated by before/after installation snapshots.
+Drafts, outputs, models, dictionaries, logs, records, and directories are retained.
+Links, reparse points (including ancestors), hard links, and files whose size or
+modification time changed after installation are excluded.
+
+Run `python module_cleaner.py --dry-run --app-root "portable-app-folder"` first.
+Replace `--dry-run` with `--clean` to review the list and type `DELETE`.
+`--yes` skips the prompt but keeps validation. Incomplete legacy records are refused;
+do not fabricate missing records to enable deletion.
+
+The installer records integer `mtime_ns` values and the cleaner compares them
+without rounding. Same-size edits within one second are retained when the file
+timestamp differs. Missing precision in either the post-install record or diff
+keeps that file; never infer old timestamps from the current file or display text.
+
+This reduces accidental deletion; writable local manifests are not proof against
+an attacker who can alter all records. A narrow check/unlink race remains.
+Native Windows junction behavior and packaged EXEs have not been tested.
