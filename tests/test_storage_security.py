@@ -119,3 +119,81 @@ def test_editor_export_cannot_replace_its_source(tmp_path, monkeypatch):
     )
     assert not TextEditorFrame.convert_to_wordpress_html(editor)
     assert errors and source.read_text() == "original"
+
+
+def test_markdown_reload_over_limit_reports_error_and_keeps_saved_source(
+    tmp_path, monkeypatch
+):
+    from text_editor.editor_frame import TextEditorFrame
+
+    source = tmp_path / "saved.md"
+    output = tmp_path / "result.wp_html"
+    output.write_text("existing output", encoding="utf-8")
+    errors = []
+    dialogs = []
+
+    def save_source(*, show_completion):
+        assert not show_completion
+        source.write_text("saved draft", encoding="utf-8")
+        return True
+
+    editor = SimpleNamespace(
+        current_file_path=source,
+        _is_markdown_mode=lambda: True,
+        save_as_markdown=save_source,
+        winfo_toplevel=lambda: None,
+    )
+    monkeypatch.setattr(storage, "MAX_TEXT_BYTES", 3)
+    monkeypatch.setattr(
+        "text_editor.editor_frame.messagebox.showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    monkeypatch.setattr(
+        "text_editor.editor_frame.filedialog.asksaveasfilename",
+        lambda **kwargs: dialogs.append(kwargs),
+    )
+    assert not TextEditorFrame.convert_to_wordpress_html(editor)
+    assert errors and "上限" in errors[0][1] and "保存" in errors[0][1]
+    assert not dialogs
+    assert source.read_text(encoding="utf-8") == "saved draft"
+    assert output.read_text(encoding="utf-8") == "existing output"
+
+
+@pytest.mark.parametrize(
+    "read_error",
+    [OSError("read failed"), UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid")],
+)
+def test_markdown_reload_io_error_shows_saved_path_and_stops(
+    tmp_path, monkeypatch, read_error
+):
+    from text_editor.editor_frame import TextEditorFrame
+
+    source = tmp_path / "saved.md"
+    errors = []
+    dialogs = []
+
+    def save_source(*, show_completion):
+        source.write_text("saved draft", encoding="utf-8")
+        return True
+
+    def fail_read(_):
+        raise read_error
+
+    editor = SimpleNamespace(
+        current_file_path=source,
+        _is_markdown_mode=lambda: True,
+        save_as_markdown=save_source,
+        winfo_toplevel=lambda: None,
+    )
+    monkeypatch.setattr("text_editor.editor_frame.read_load_file", fail_read)
+    monkeypatch.setattr(
+        "text_editor.editor_frame.messagebox.showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+    monkeypatch.setattr(
+        "text_editor.editor_frame.filedialog.asksaveasfilename",
+        lambda **kwargs: dialogs.append(kwargs),
+    )
+    assert not TextEditorFrame.convert_to_wordpress_html(editor)
+    assert errors and str(source) in errors[0][1] and "保存" in errors[0][1]
+    assert not dialogs and source.read_text(encoding="utf-8") == "saved draft"

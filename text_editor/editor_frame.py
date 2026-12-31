@@ -313,7 +313,16 @@ class TextEditorFrame(tk.Frame):
             markdown_source_path = self.current_file_path
             if markdown_source_path is None:
                 return False
-            load_file = read_load_file(markdown_source_path)
+            try:
+                load_file = read_load_file(markdown_source_path)
+            except (OSError, ValueError, UnicodeError) as error:
+                messagebox.showerror(
+                    "Markdown読み込みエラー",
+                    f"Markdownは保存されましたが、再読み込みできませんでした。\n\n"
+                    f"保存先: {markdown_source_path}\n\n{error}",
+                    parent=self.winfo_toplevel(),
+                )
+                return False
         else:
             load_file = self.text_area.get("1.0", "end-1c")
             issues: list[AnyLintIssue] = self._run_lint(load_file)
