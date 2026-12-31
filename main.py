@@ -18,6 +18,7 @@ import converters.document_converter as document_converter_rules
 import dictionaries.hi_security_dict as hi_security_rules
 from converters.document_converter import convert_document_to_markdown
 from converters.hi_security_filter import apply_hi_security_filter
+from converters.safe_output import requires_safe_output, validate_safe_output
 from dictionaries.hi_security_dict import normalize_conversion_mode
 from file_checker import select_converter
 from gui_maker import run_gui
@@ -70,6 +71,9 @@ def convert_file(
         preserve_breaks=converter.__module__ != "converters.html_converter",
     )
 
+    if requires_safe_output(mode):
+        validate_safe_output(save_file)
+
     write_save_file(save_file_path, save_file)
 
 
@@ -87,11 +91,14 @@ def convert_text_content(
     save_file: str = converter(load_file)
     if normalized_mode in hi_security_rules.SAFE_CONVERSION_MODES:
         save_file = apply_hi_security_filter(save_file)
-    return apply_rewrite_style(
+    save_file = apply_rewrite_style(
         save_file,
         normalized_mode,
         preserve_breaks=converter.__module__ != "converters.html_converter",
     )
+    if requires_safe_output(mode):
+        validate_safe_output(save_file)
+    return save_file
 
 
 def main() -> None:

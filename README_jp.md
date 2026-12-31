@@ -662,3 +662,5 @@ Markdownの三連バッククォートなどで囲んだコードフェンスは
 ## JSON変換辞書
 
 記法と基準定義は `dictionaries/standard_dict`、出力するHTML・CSSは `dictionaries/replace_dict` にあります。配布版では、EXEと同じ階層にある辞書をRegex-Padで開き、JSONのキーと `{content}` などの差し込み名を保ってUTF-8で保存します。変更後はサンプルを変換して結果を確認します。[辞書ファイル案内](dictionaries/file_guide.md) [変換辞書の編集例](dictionaries/README_jp.md)
+
+安全モードのURL・最終出力検査を強化しました。Normalは信頼できる原稿の表現維持用です。Middle/officeとHigh-Security/hi-securityは安全化後の書式調整結果も検査します。WordPress側の権限やブラウザーによる違いと許可URLの範囲は [WC-05記録](security/WC-05.md) を参照してください。
