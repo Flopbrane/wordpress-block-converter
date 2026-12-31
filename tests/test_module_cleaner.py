@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import stat
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,7 +15,9 @@ import module_cleaner
 from module_installer import build_diff, snapshot_files
 
 
-def installed_files(app_root: Path, names: list[str]) -> list[Path]:
+def installed_files(
+    app_root: Path, names: list[str], *, mtime_ns: int | None = None
+) -> list[Path]:
     """既存インストーラーと同じ形式の前後記録を作ります。"""
     app_root.mkdir()
     before = {"schema_version": "1.0", "app_name": "wp-converter", "files": []}
@@ -22,6 +25,8 @@ def installed_files(app_root: Path, names: list[str]) -> list[Path]:
     for path in paths:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("fixture", encoding="utf-8")
+        if mtime_ns is not None:
+            os.utime(path, ns=(mtime_ns, mtime_ns))
     after = {**before, "files": snapshot_files(app_root)}
     records = app_root / "install_records"
     records.mkdir()
@@ -54,6 +59,50 @@ def test_only_allowlisted_individual_files_are_deleted(tmp_path):
     assert all(path.exists() for path in paths[2:])
     assert paths[0].parent.is_dir()
     assert module_cleaner.delete_candidates(app_root) == []
+
+
+def test_same_size_edit_within_recorded_second_is_preserved(tmp_path):
+    app_root = tmp_path / "app"
+    original_ns = 1_800_000_000_100_000_000
+    [path] = installed_files(app_root, ["cache/pip/package.whl"], mtime_ns=original_ns)
+    path.write_text("changed", encoding="utf-8")
+    changed_ns = original_ns + 100_000_000
+    os.utime(path, ns=(changed_ns, changed_ns))
+    assert changed_ns // 1_000_000_000 == original_ns // 1_000_000_000
+    assert module_cleaner.clean(app_root, yes=True) == 0
+    assert path.read_text(encoding="utf-8") == "changed"
+
+
+def test_missing_high_precision_timestamp_preserves_legacy_files(tmp_path):
+    app_root = tmp_path / "app"
+    [path] = installed_files(app_root, ["cache/pip/package.whl"])
+    for name, key in (
+        ("install_diff.json", "added_files"),
+        ("after_install_module.json", "files"),
+    ):
+        record_path = app_root / "install_records" / name
+        original = record_path.read_text(encoding="utf-8")
+        data = json.loads(original)
+        data[key][0].pop("mtime_ns")
+        record_path.write_text(json.dumps(data), encoding="utf-8")
+        assert module_cleaner.delete_candidates(app_root) == []
+        assert module_cleaner.clean(app_root, yes=True) == 0
+        assert path.read_text(encoding="utf-8") == "fixture"
+        record_path.write_text(original, encoding="utf-8")
+
+
+def test_noninteger_installation_timestamp_is_rejected(tmp_path):
+    app_root = tmp_path / "app"
+    [path] = installed_files(app_root, ["cache/pip/package.whl"])
+    record_path = app_root / "install_records/install_diff.json"
+    original = record_path.read_text(encoding="utf-8")
+    for invalid in (True, 1.5, "1000000000"):
+        data = json.loads(original)
+        data["added_files"][0]["mtime_ns"] = invalid
+        record_path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ValueError, match="mtime_ns"):
+            module_cleaner.delete_candidates(app_root)
+        assert path.read_text(encoding="utf-8") == "fixture"
 
 
 def test_root_outside_traversal_and_directory_records_are_rejected(tmp_path):
