@@ -136,6 +136,16 @@ Example:
 - Leave merging to the user. Include focused test results and unverified items
   in the pull request description.
 
+### WC pull request structure
+
+- Use `main` as the Base of every WC pull request. Each new branch contains only
+  the changes for one WC item; never use a WC work branch as the merge target.
+- Preserve existing branches and commits. Do not rewrite history, force-push,
+  or merge a pull request without the user's instruction.
+- Keep `SCRIPT_STEPS.md` and `脆弱性対策.md` untracked, following `.gitignore`.
+- Test each WC independently and check that the proposed merge order combines
+  cleanly before handing the queue to the user.
+
 Before changing behavior, explain what will change.
 
 When adding code, keep changes small and testable.
