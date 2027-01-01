@@ -39,6 +39,7 @@ sample.txt
 *.log
 *.ps1
 !build.ps1
+!build314.ps1
 # OS / editor
 .DS_Store
 Thumbs.db
