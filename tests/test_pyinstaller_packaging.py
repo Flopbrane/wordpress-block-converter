@@ -81,6 +81,7 @@ def test_build_script_verifies_bundled_json_and_executable() -> None:
         "wp-converter.exe",
         "WP_CONVERTER_PYTHON",
         "venv_wp_conv312",
+        "venv_wp_conv314",
     ):
         assert required_text in build_script
 

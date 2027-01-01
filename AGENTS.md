@@ -12,6 +12,13 @@ Please explain changes and suggestions in Japanese.
 
 Code comments may be in Japanese when they help readability.
 
+## User's Python environments
+
+- The current main wp-conv environment is `D:\Dev\venvs\venv_wp_conv312\Scripts\python.exe` (Python 3.12.10).
+- A separate environment is available at `D:\Dev\venvs\venv_wp_conv314\Scripts\python.exe` (Python 3.14.11) for compatibility checks and future primary use.
+- Preserve both environments. Do not change or reinstall their packages without authorization. The user reports that the 3.14 environment already has the modules used by the 3.12 environment; verify the actual versions when needed.
+- Run selected tests using the desired environment's full Python path. For Windows builds use `build.ps1 -PythonPath <python.exe>` to choose explicitly; `-ValidateOnly` checks source JSON only and does not validate Python, run tests or build an EXE.
+
 ## Naming Rules
 
 Use these names consistently:

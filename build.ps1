@@ -78,6 +78,7 @@ function Resolve-BuildPython {
         }
         $Candidates += Join-Path $ProjectRoot ".venv\Scripts\python.exe"
         $Candidates += "D:\Dev\venvs\venv_wp_conv312\Scripts\python.exe"
+        $Candidates += "D:\Dev\venvs\venv_wp_conv314\Scripts\python.exe"
         $SystemPython = Get-Command python -ErrorAction SilentlyContinue
         if ($SystemPython) {
             $Candidates += $SystemPython.Source
