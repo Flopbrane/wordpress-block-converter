@@ -38,7 +38,7 @@ MAX_TEMPLATE_RESULT = 64 * 1024 * 1024
 def dictionary_path(name: str) -> Path:
     """exeと同じ階層の辞書を優先し、なければ同梱辞書を使います。"""
     if (
-        Path(name).is_absolute()
+        Path(name).anchor
         or ".." in Path(name).parts
         or "\\" in name
         or ":" in name

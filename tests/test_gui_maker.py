@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
@@ -57,7 +58,7 @@ def test_txt_editor_prompt_explains_markdown_save(monkeypatch) -> None:
 class FakeRoot:
     def __init__(self) -> None:
         self.destroyed = False
-        self.on_wait = lambda: None
+        self.on_wait: Callable[[], None] = lambda: None
 
     def withdraw(self) -> None:
         pass
@@ -67,6 +68,21 @@ class FakeRoot:
 
     def wait_window(self, _dialog) -> None:
         self.on_wait()
+
+
+def test_open_picker_receives_configured_folder(monkeypatch, tmp_path) -> None:
+    captured = {}
+    monkeypatch.setattr("gui_maker.tk.Tk", FakeRoot)
+    monkeypatch.setattr("gui_maker._select_mode_with_gui", lambda _root: ("normal", False))
+    monkeypatch.setattr("gui_maker.default_open_folder", lambda: str(tmp_path))
+
+    def choose(**kwargs):
+        captured.update(kwargs)
+        return ()
+
+    monkeypatch.setattr("gui_maker.filedialog.askopenfilenames", choose)
+    run_gui(lambda *_args: None)
+    assert captured["initialdir"] == str(tmp_path)
 
 
 def test_selected_files_wait_for_next_and_share_save_folder(monkeypatch, tmp_path) -> None:
@@ -152,7 +168,7 @@ def test_available_save_path_avoids_existing_and_selected_input(tmp_path) -> Non
 
 def test_save_dialog_has_save_all_checkbox_and_returns_choice(monkeypatch, tmp_path) -> None:
     root = FakeRoot()
-    buttons: dict[str, object] = {}
+    buttons: dict[str, Callable[[], None]] = {}
     checkboxes: list[str] = []
 
     class FakeVariable:
@@ -198,7 +214,7 @@ def test_save_dialog_has_save_all_checkbox_and_returns_choice(monkeypatch, tmp_p
     root.on_wait = lambda: buttons["保存して変換"]()
 
     save_file_path = tmp_path / "article_wordpress.wp_html"
-    assert show_save_destination_dialog(root, save_file_path, tmp_path / "article.md") == (
+    assert show_save_destination_dialog(cast(tk.Tk, root), save_file_path, tmp_path / "article.md") == (
         save_file_path,
         True,
     )
@@ -206,7 +222,7 @@ def test_save_dialog_has_save_all_checkbox_and_returns_choice(monkeypatch, tmp_p
 
 
 def test_completion_dialog_next_and_exit_buttons(monkeypatch, tmp_path) -> None:
-    buttons: dict[str, object] = {}
+    buttons: dict[str, Callable[[], None]] = {}
 
     class FakeWidget:
         def __init__(self, _parent=None, **kwargs) -> None:
@@ -235,8 +251,8 @@ def test_completion_dialog_next_and_exit_buttons(monkeypatch, tmp_path) -> None:
         monkeypatch.setattr(f"gui_maker.tk.{name}", FakeWidget)
     root = FakeRoot()
     root.on_wait = lambda: buttons["次のファイルを変換する"]()
-    assert show_conversion_complete_dialog(root, tmp_path / "article.wp_html") == "next"
+    assert show_conversion_complete_dialog(cast(tk.Tk, root), tmp_path / "article.wp_html") == "next"
     assert set(buttons) == {"フォルダを開く", "次のファイルを変換する", "終了"}
 
     root.on_wait = lambda: buttons["終了"]()
-    assert show_conversion_complete_dialog(root, tmp_path / "article.wp_html") == "exit"
+    assert show_conversion_complete_dialog(cast(tk.Tk, root), tmp_path / "article.wp_html") == "exit"

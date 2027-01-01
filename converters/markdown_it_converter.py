@@ -7,7 +7,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from html import escape
-from typing import Any
+from typing import Any, cast
 from urllib.parse import unquote
 
 from markdown_it import MarkdownIt
@@ -350,7 +350,9 @@ def _prepare_toc(blocks: list[ParsedBlock]) -> list[ParsedBlock]:
 
 
 def _render_inline(md: MarkdownIt, token: Token, env: dict[str, Any]) -> str:
-    html = md.renderer.renderInline(token.children or [], md.options, env).rstrip("\n")
+    # この変換器はEditableMarkdownRendererで生成する。共通ProtocolにないAPIを明示する。
+    renderer = cast(EditableMarkdownRenderer, md.renderer)
+    html = renderer.renderInline(token.children or [], md.options, env).rstrip("\n")
     return _restore_unicode_fragment_links(html)
 
 

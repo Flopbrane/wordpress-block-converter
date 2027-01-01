@@ -169,43 +169,67 @@ def test_before_and_after_records_are_required_for_ownership(tmp_path):
     assert path.exists()
 
 
-def test_links_and_linked_ancestors_are_rejected(tmp_path):
+def test_file_symlinks_are_rejected(tmp_path, make_symlink):
     app_root = tmp_path / "app"
     [path] = installed_files(app_root, ["cache/pip/package.whl"])
     outside = tmp_path / "outside"
     outside.write_text("keep")
     path.unlink()
-    path.symlink_to(outside)
+    make_symlink(path, outside)
     assert module_cleaner.delete_candidates(app_root) == []
+    assert outside.read_text() == "keep"
+
+
+def test_hardlinks_are_rejected(tmp_path):
+    app_root = tmp_path / "app"
+    [path] = installed_files(app_root, ["cache/pip/package.whl"])
+    outside = tmp_path / "outside"
+    outside.write_text("keep")
     path.unlink()
     path.hardlink_to(outside)
     assert module_cleaner.delete_candidates(app_root) == []
+    assert outside.read_text() == "keep"
+
+
+def test_linked_ancestors_are_rejected(tmp_path, make_symlink):
+    app_root = tmp_path / "app"
+    [path] = installed_files(app_root, ["cache/pip/package.whl"])
     path.unlink()
     path.parent.rmdir()
-    path.parent.symlink_to(tmp_path, target_is_directory=True)
+    make_symlink(path.parent, tmp_path)
     assert module_cleaner.delete_candidates(app_root) == []
-    assert outside.read_text() == "keep"
+
+
+def test_linked_app_root_is_rejected(tmp_path, make_symlink):
+    app_root = tmp_path / "app"
+    installed_files(app_root, ["cache/pip/package.whl"])
     root_link = tmp_path / "linked-app"
-    root_link.symlink_to(app_root, target_is_directory=True)
+    make_symlink(root_link, app_root)
     with pytest.raises(ValueError):
         module_cleaner.delete_candidates(root_link)
 
 
-def test_windows_reparse_attribute_is_rejected(tmp_path, monkeypatch):
+@pytest.mark.parametrize("component", ["file", "parent", "app_root"])
+def test_windows_reparse_attribute_is_rejected(tmp_path, monkeypatch, component):
     app_root = tmp_path / "app"
     [path] = installed_files(app_root, ["cache/pip/package.whl"])
     original = Path.lstat
+    target = {"file": path, "parent": path.parent, "app_root": app_root}[component]
 
     def reparse_lstat(self, *args, **kwargs):
-        if self == path.parent:
+        if self == target:
             return SimpleNamespace(
-                st_mode=stat.S_IFDIR,
+                st_mode=stat.S_IFREG if component == "file" else stat.S_IFDIR,
                 st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT,
             )
         return original(self, *args, **kwargs)
 
     monkeypatch.setattr(Path, "lstat", reparse_lstat)
-    assert module_cleaner.delete_candidates(app_root) == []
+    if component == "app_root":
+        with pytest.raises(ValueError):
+            module_cleaner.delete_candidates(app_root)
+    else:
+        assert module_cleaner.delete_candidates(app_root) == []
     assert path.exists()
 
 
@@ -240,16 +264,53 @@ def test_changed_records_after_confirmation_stop_cleanup(tmp_path, monkeypatch):
     assert path.exists()
 
 
-def test_report_and_log_links_cannot_write_outside_app(tmp_path):
+def test_report_links_cannot_write_outside_app(tmp_path, make_symlink):
     app_root = tmp_path / "app"
     [path] = installed_files(app_root, ["cache/pip/package.whl"])
     outside = tmp_path / "outside"
     outside.write_text("keep")
     report = app_root / "install_records/cleaner_report.json"
-    report.symlink_to(outside)
+    make_symlink(report, outside)
     with pytest.raises(ValueError):
         module_cleaner.dry_run(app_root)
-    report.unlink()
-    (app_root / "logs").symlink_to(tmp_path, target_is_directory=True)
+    assert path.exists() and outside.read_text() == "keep"
+
+
+def test_log_links_cannot_write_outside_app(tmp_path, make_symlink):
+    app_root = tmp_path / "app"
+    [path] = installed_files(app_root, ["cache/pip/package.whl"])
+    outside = tmp_path / "outside"
+    outside.write_text("keep")
+    make_symlink(app_root / "logs", tmp_path)
     assert module_cleaner.clean(app_root, yes=True) == 1
     assert path.exists() and outside.read_text() == "keep"
+
+
+@pytest.mark.parametrize("component", ["report", "logs"])
+def test_report_and_log_reparse_attributes_are_rejected(tmp_path, monkeypatch, component):
+    app_root = tmp_path / "app"
+    [path] = installed_files(app_root, ["cache/pip/package.whl"])
+    target = app_root / ("install_records/cleaner_report.json" if component == "report" else "logs")
+    if component == "report":
+        target.write_text("keep")
+    else:
+        target.mkdir()
+    original = Path.lstat
+
+    def reparse_lstat(self, *args, **kwargs):
+        if self == target:
+            return SimpleNamespace(
+                st_mode=stat.S_IFDIR if component == "logs" else stat.S_IFREG,
+                st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT,
+            )
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "lstat", reparse_lstat)
+    if component == "report":
+        with pytest.raises(ValueError):
+            module_cleaner.dry_run(app_root)
+        assert target.read_text() == "keep"
+    else:
+        assert module_cleaner.clean(app_root, yes=True) == 1
+        assert list(target.iterdir()) == []
+    assert path.exists()

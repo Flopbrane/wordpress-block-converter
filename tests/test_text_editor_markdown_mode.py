@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import tkinter as tk
 from pathlib import Path
+from typing import cast
 
 from text_editor.editor_frame import (
     TextEditorFrame,
@@ -15,6 +16,20 @@ from text_editor.markers import MARKDOWN_MARKERS, format_marker_text
 
 def _markdown_marker(label: str):
     return next(marker for marker in MARKDOWN_MARKERS if marker.label == label)
+
+
+def test_editor_open_picker_receives_configured_folder(monkeypatch, tmp_path) -> None:
+    captured = {}
+    monkeypatch.setattr("text_editor.editor_frame.default_open_folder", lambda: str(tmp_path))
+
+    def choose(**kwargs):
+        captured.update(kwargs)
+        return ""
+
+    monkeypatch.setattr("text_editor.editor_frame.filedialog.askopenfilename", choose)
+    # キャンセルではウィジェット操作が発生しないため、Tkを起動せず入口を検証する。
+    TextEditorFrame.ask_open_file(cast(TextEditorFrame, None))
+    assert captured["initialdir"] == str(tmp_path)
 
 
 def test_page_jump_markers_insert_link_and_targets() -> None:

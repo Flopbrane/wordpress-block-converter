@@ -15,6 +15,7 @@ from tkinter import filedialog, messagebox
 import converters.document_converter as document_converter_rules
 import dictionaries.hi_security_dict as hi_security_rules
 import file_checker as file_checker_rules
+from config import default_open_folder
 from text_editor.main import run_text_editor
 
 
@@ -35,6 +36,7 @@ def run_gui(convert_file: Callable[[str | Path, str | Path, str, bool], None]) -
                     title="変換するファイルを選んでください（複数選択可）",
                     filetypes=file_checker_rules.SUPPORTED_FILE_TYPES,
                     parent=root,
+                    initialdir=default_open_folder(),
                 ))
                 if not load_file_paths:
                     return

@@ -11,12 +11,13 @@ import tkinter as tk
 import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox
-from typing import cast
+from typing import TypedDict, cast
 
 import converters.document_converter as document_converter_rules
 import dictionaries.hi_security_dict as hi_security_rules
 import dictionaries.markdown_dict as markdown_rules
 import dictionaries.wp_txt_dict as wp_txt_rules
+from config import default_open_folder
 from converters.document_converter import (
     LIBREOFFICE_DOWNLOAD_URL,
     LibreOfficeNotFoundError,
@@ -36,8 +37,13 @@ AnyLintIssue = LintIssue | WpHtmlLintIssue
 MARKDOWN_EDITOR_EXTENSIONS: set[str] = {".txt"} | markdown_rules.MARKDOWN_EXTENSIONS | document_converter_rules.DOCUMENT_EXTENSIONS
 
 
+class _MessageBoxParentOptions(TypedDict, total=False):
+    parent: tk.Misc
+
+
 def offer_libreoffice_download(parent: tk.Misc | None) -> None:
     """.doc を開くための公式ダウンロード先を案内します。"""
+    parent_options: _MessageBoxParentOptions = {"parent": parent} if parent is not None else {}
     open_site = messagebox.askyesno(
         "LibreOfficeが必要です",
         "古い .doc ファイルを開くには、LibreOfficeを別途インストールしてください。\n\n"
@@ -45,7 +51,7 @@ def offer_libreoffice_download(parent: tk.Misc | None) -> None:
         "インストール後に、もう一度 .doc ファイルを開いてください。\n"
         "または、先に .docx 形式で保存し直してください。\n\n"
         "公式サイトをブラウザーで開きますか？",
-        parent=parent,
+        **parent_options,
     )
     if open_site:
         try:
@@ -56,7 +62,7 @@ def offer_libreoffice_download(parent: tk.Misc | None) -> None:
             messagebox.showwarning(
                 "公式サイトを開けませんでした",
                 f"ブラウザーで次のURLを開いてください。\n{LIBREOFFICE_DOWNLOAD_URL}",
-                parent=parent,
+                **parent_options,
             )
 
 
@@ -168,6 +174,7 @@ class TextEditorFrame(tk.Frame):
     def ask_open_file(self) -> None:
         """開くファイルを選択します。"""
         load_file_path: str = filedialog.askopenfilename(
+            initialdir=default_open_folder(),
             title="開くファイルを選んでください",
             filetypes=[
                 ("編集対象", "*.txt *.md *.markdown *.rtf *.doc *.docx *.prewp_txt *.wp_txt *.wptxt *.wp_html *.html *.htm *.css"),

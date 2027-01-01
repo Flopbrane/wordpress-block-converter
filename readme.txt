@@ -44,3 +44,9 @@ Do not delete:
 
 License:
 See LICENSE.txt.
+
+## Initial folder for Open (config.json)
+
+Close the app, then add or update `"default_open_folder": "D:/oka-lab"` in `config.json` beside the EXE. Preserve all other settings. Use `/` or escaped backslashes in JSON. Restart the app to apply the setting. This affects Open dialogs, including wp-conv's built-in editor; Save As and startup document restoration retain their existing behavior.
+
+An omitted or empty value, a missing directory, or a file path keeps the dialog's normal default. Relative paths are resolved against the config file's folder. Source runs read the project-root config; frozen apps read beside the executable. `config.example.json` documents the key. wp-conv does not create or overwrite this file. After building, check the config beside the EXE you actually start: release builds may regenerate standard settings. Merge the key into an existing Regex-Pad config rather than replacing its other settings.

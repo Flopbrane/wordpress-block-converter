@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -38,15 +39,54 @@ def test_atomic_save_failure_keeps_target_and_removes_temporary_file(
         assert not list(tmp_path.glob(".wpconv-*.tmp"))
 
 
-def test_atomic_save_preserves_newlines_and_rejects_target_links(tmp_path):
+def test_atomic_save_preserves_newlines(tmp_path):
     target = tmp_path / "result.wp_html"
     storage.write_save_file(target, "a\r\nb\n")
     assert target.read_bytes() == b"a\r\nb\n"
+
+
+def test_atomic_save_rejects_target_symlinks(tmp_path, make_symlink):
+    target = tmp_path / "result.wp_html"
+    target.write_bytes(b"original")
     link = tmp_path / "linked.wp_html"
-    link.symlink_to(target)
+    make_symlink(link, target)
     with pytest.raises(ValueError):
         storage.write_save_file(link, "change")
-    assert target.read_bytes() == b"a\r\nb\n"
+    assert target.read_bytes() == b"original"
+
+
+def test_atomic_save_rejects_target_hardlinks(tmp_path):
+    target = tmp_path / "result.wp_html"
+    target.write_bytes(b"original")
+    link = tmp_path / "linked.wp_html"
+    link.hardlink_to(target)
+    with pytest.raises(ValueError):
+        storage.write_save_file(link, "change")
+    assert target.read_bytes() == b"original"
+
+
+def test_atomic_save_rejects_reparse_attribute(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    target = tmp_path / "result.wp_html"
+    target.write_bytes(b"original")
+    original = Path.lstat
+
+    def reparse_lstat(self, *args, **kwargs):
+        info = original(self, *args, **kwargs)
+        if self == target:
+            return SimpleNamespace(
+                st_mode=info.st_mode,
+                st_nlink=info.st_nlink,
+                st_file_attributes=storage.stat.FILE_ATTRIBUTE_REPARSE_POINT,
+            )
+        return info
+
+    monkeypatch.setattr(Path, "lstat", reparse_lstat)
+    with pytest.raises(ValueError):
+        storage.write_save_file(target, "change")
+    assert target.read_bytes() == b"original"
+    assert not list(tmp_path.glob(".wpconv-*.tmp"))
 
 
 def test_text_input_is_bounded_for_file_and_editor(tmp_path, monkeypatch):
@@ -76,10 +116,21 @@ def test_dictionary_size_structure_and_numbers_are_bounded(tmp_path, monkeypatch
         rule_loader.load_json_path(source)
 
 
-def test_dictionary_paths_references_and_regex_length_are_bounded():
-    for name in ("../outside.json", "C:\\outside.json", "/outside.json"):
-        with pytest.raises(ValueError):
-            rule_loader.dictionary_path(name)
+@pytest.mark.parametrize(
+    "name",
+    ["../outside.json", "C:/outside.json", "C:outside.json", "C:\\outside.json",
+     "/outside.json", "//server/share/outside.json", "\\outside.json", "x\x00.json"],
+)
+def test_dictionary_rejects_paths_outside_its_folder(name):
+    with pytest.raises(ValueError):
+        rule_loader.dictionary_path(name)
+
+
+def test_dictionary_accepts_relative_subfolder():
+    assert rule_loader.dictionary_path(rule_loader.STANDARD_RULES).is_file()
+
+
+def test_dictionary_references_and_regex_length_are_bounded():
     with pytest.raises(ValueError):
         rule_loader.get_rule("section", "name", tuple("item" for _ in range(66)))
     with pytest.raises(ValueError):
@@ -117,7 +168,7 @@ def test_editor_export_cannot_replace_its_source(tmp_path, monkeypatch):
         "text_editor.editor_frame.messagebox.showerror",
         lambda *args, **kwargs: errors.append(args),
     )
-    assert not TextEditorFrame.convert_to_wordpress_html(editor)
+    assert not TextEditorFrame.convert_to_wordpress_html(cast(TextEditorFrame, editor))
     assert errors and source.read_text() == "original"
 
 
@@ -152,7 +203,7 @@ def test_markdown_reload_over_limit_reports_error_and_keeps_saved_source(
         "text_editor.editor_frame.filedialog.asksaveasfilename",
         lambda **kwargs: dialogs.append(kwargs),
     )
-    assert not TextEditorFrame.convert_to_wordpress_html(editor)
+    assert not TextEditorFrame.convert_to_wordpress_html(cast(TextEditorFrame, editor))
     assert errors and "上限" in errors[0][1] and "保存" in errors[0][1]
     assert not dialogs
     assert source.read_text(encoding="utf-8") == "saved draft"
@@ -194,6 +245,6 @@ def test_markdown_reload_io_error_shows_saved_path_and_stops(
         "text_editor.editor_frame.filedialog.asksaveasfilename",
         lambda **kwargs: dialogs.append(kwargs),
     )
-    assert not TextEditorFrame.convert_to_wordpress_html(editor)
+    assert not TextEditorFrame.convert_to_wordpress_html(cast(TextEditorFrame, editor))
     assert errors and str(source) in errors[0][1] and "保存" in errors[0][1]
     assert not dialogs and source.read_text(encoding="utf-8") == "saved draft"
