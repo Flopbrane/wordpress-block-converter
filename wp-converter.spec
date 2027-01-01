@@ -13,6 +13,7 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=dictionary_data + [
+        ('config.example.json', '.'),
         ('correct_data.json', '.'),
     ],
     hiddenimports=collect_submodules('blocks'),

@@ -12,6 +12,8 @@ $DistRoot = Join-Path $ProjectRoot "dist\wp-converter"
 $InternalRoot = Join-Path $DistRoot "_internal"
 $PortableCorrectDataPath = Join-Path $DistRoot "correct_data.json"
 $ExistingCorrectDataBytes = $null
+$PortableConfigPath = Join-Path $DistRoot "config.json"
+$ExistingConfigBytes = $null
 $PortableDictionaryRoot = Join-Path $DistRoot "dictionaries"
 $SourceDictionaryRoot = Join-Path $ProjectRoot "dictionaries"
 $EditableDictionaryNames = @(
@@ -39,6 +41,10 @@ $RequiredDataFiles = @(
     }
 )
 $RequiredDataFiles += @(
+    @{
+        Source = Join-Path $ProjectRoot "config.example.json"
+        Bundled = Join-Path $InternalRoot "config.example.json"
+    }
     @{
         Source = Join-Path $ProjectRoot "correct_data.json"
         Bundled = Join-Path $InternalRoot "correct_data.json"
@@ -126,6 +132,16 @@ if (Test-Path -LiteralPath $PortableCorrectDataPath -PathType Leaf) {
     $ExistingCorrectDataBytes = [System.IO.File]::ReadAllBytes($PortableCorrectDataPath)
 }
 
+# Portable config: snapshot
+if (Test-Path -LiteralPath $PortableConfigPath -PathType Leaf) {
+    $ExistingConfigBytes = [System.IO.File]::ReadAllBytes($PortableConfigPath)
+    $ConfigBackupPath = Join-Path $ProjectRoot ("dist\config-backups\" + (Get-Date -Format "yyyyMMdd-HHmmss-fff") + "\config.json")
+    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $ConfigBackupPath) -Force
+    [System.IO.File]::WriteAllBytes($ConfigBackupPath, $ExistingConfigBytes)
+    Write-Host "Previous config backed up: $ConfigBackupPath"
+}
+# Portable config: snapshot end
+
 foreach ($DictionaryName in $EditableDictionaryNames) {
     $CandidateNames = @($DictionaryName)
     if ($LegacyDictionaryNames.ContainsKey($DictionaryName)) {
@@ -201,6 +217,16 @@ else {
 }
 Assert-ValidJson -Path $PortableCorrectDataPath
 
+# Portable config: publish
+if ($null -ne $ExistingConfigBytes) {
+    [System.IO.File]::WriteAllBytes($PortableConfigPath, $ExistingConfigBytes)
+}
+else {
+    Copy-Item -LiteralPath (Join-Path $ProjectRoot "config.example.json") -Destination $PortableConfigPath
+}
+Assert-ValidJson -Path $PortableConfigPath
+# Portable config: publish end
+
 $null = New-Item -ItemType Directory -Path $PortableDictionaryRoot -Force
 foreach ($DictionaryName in $EditableDictionaryNames) {
     $PortableDictionaryPath = Join-Path $PortableDictionaryRoot $DictionaryName
@@ -240,4 +266,5 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "Bundled JSON verification: passed ($($RequiredDataFiles.Count) files)"
 Write-Host "Portable correct_data.json: $PortableCorrectDataPath"
+Write-Host "Portable config.json: $PortableConfigPath"
 Write-Host "Editable dictionaries: $PortableDictionaryRoot"
